@@ -69,7 +69,7 @@ export const SPOUSES: Spouse[] = [
   { id: "mike-mcbride", name: "Mike McBride", sex: "m", of: "renay" },
   { id: "joe-marra", name: "Joe Marra", sex: "m", of: "romy" },
   { id: "brooke", name: "Brooke Toronto", aka: "born Brooke Loggins", sex: "f", of: "ryan" },
-  { id: "nikki", name: "Nikki", sex: "f", of: "brennan" },
+  { id: "nikki", name: "Nikki Quigley", aka: "born Nikki Shimozaki", sex: "f", of: "brennan" },
   { id: "bucky-oconnell", name: "Bucky O'Connell", sex: "m", of: "christina" },
 ];
 export const spouseRec: Record<string, Spouse> = Object.fromEntries(SPOUSES.map((x) => [x.id, x]));

@@ -22,7 +22,7 @@ export function RouteMemory() {
   const path = usePathname();
   useEffect(() => {
     if (path.startsWith("/people/")) return;
-    if (["/welcome", "/photo", "/add", "/share", "/admin"].some((x) => path.startsWith(x))) return;
+    if (["/welcome", "/photo", "/add", "/share", "/admin", "/me", "/review"].some((x) => path.startsWith(x))) return;
     try { sessionStorage.setItem(KEY, path + window.location.search); } catch { /* ignore */ }
   }, [path]);
   return null;

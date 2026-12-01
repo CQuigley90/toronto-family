@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { Identity } from "@/lib/data";
 
 /* Who is using the app on this phone or computer, so anything they share is credited to them. */
@@ -29,8 +29,9 @@ export function useMe() {
   return { me, ready, save };
 }
 
-export function WhoPicker({ options, onDone }: { options: Identity[]; onDone?: (m: Me) => void }) {
+export function WhoPicker({ options, onDone, goBack }: { options: Identity[]; onDone?: (m: Me) => void; goBack?: boolean }) {
   const { me, save } = useMe();
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [other, setOther] = useState(false);
   const [name, setName] = useState("");
@@ -39,7 +40,18 @@ export function WhoPicker({ options, onDone }: { options: Identity[]; onDone?: (
     const t = q.trim().toLowerCase();
     return t ? options.filter((o) => `${o.name} ${o.relation}`.toLowerCase().includes(t)) : options;
   }, [q, options]);
-  const pick = (m: Me) => { save(m); onDone?.(m); };
+  const pick = (m: Me) => {
+    save(m); onDone?.(m);
+    if (!goBack) return;
+    // Straight back to where they came from; on the tree, land on yourself.
+    let to = "/";
+    try { to = sessionStorage.getItem("tf_back") || "/"; } catch { /* ignore */ }
+    if (to.split("?")[0] === "/") {
+      try { sessionStorage.removeItem("tf_view"); } catch { /* ignore */ }
+      to = m.personId ? `/?p=${m.personId}` : "/";
+    }
+    router.push(to);
+  };
   return (
     <div className="who">
       {me && <p className="who-now">You&apos;re signed in on this device as <strong>{me.name}</strong>. Pick someone else below if that&apos;s not you.</p>}

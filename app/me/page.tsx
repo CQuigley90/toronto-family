@@ -9,7 +9,7 @@ export default function MePage() {
     <div className="wrap narrow">
       <h1 className="page-title">Who are you?</h1>
       <p className="lede">Pick yourself, so anything you share is credited to you. This is remembered on this phone or computer only.</p>
-      <WhoPicker options={identities} />
+      <WhoPicker options={identities} goBack />
     </div>
   );
 }
