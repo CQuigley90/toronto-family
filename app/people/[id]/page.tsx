@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { approvedMemories, mediaUrl, portraits, type Memory } from "@/lib/memories";
 import { MemoryCard } from "@/components/MemoryCard";
 import { YouChip } from "@/components/YouChip";
+import { BackLink } from "@/components/BackLink";
 import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, years, familyGraph, STATUS_LABEL, STATUS_HELP, type Person } from "@/lib/data";
 
 export const revalidate = 60;
@@ -52,7 +53,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const portrait = photos[0]?.media.find((x) => x.kind === "image" && !x.thumb);
   return (
     <div className="wrap narrow person">
-      <Link href="/" className="back">Back to the tree</Link>
+      <BackLink />
       <div className={`person-head${portrait ? " with-pic" : ""}`}>
         {portrait && <a href={mediaUrl(portrait.pathname)} target="_blank" rel="noreferrer" className="portrait"><img src={mediaUrl(portrait.pathname)} alt={p.name} /></a>}
         <div className="person-title">

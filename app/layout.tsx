@@ -10,6 +10,7 @@ import { Nav } from "@/components/Nav";
 import { Star } from "@/components/Star";
 import { Hello } from "@/components/Who";
 import { Chrome, HeaderHeight } from "@/components/Chrome";
+import { RouteMemory } from "@/components/BackLink";
 
 const DESCRIPTION = "Raymond and Rose Marie Toronto's family tree, from Marsico Nuovo, Sicily and Damascus to today. Explore the family, read the stories and share your own memories.";
 export const metadata: Metadata = {
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <HeaderHeight />
+        <RouteMemory />
         </Chrome>
         <main>{children}</main>
         <Chrome hideOn={["/welcome", "/"]}>

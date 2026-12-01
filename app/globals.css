@@ -448,3 +448,38 @@ a.mini:hover { border-color: var(--tile); color: var(--ink); }
   .tree-intro { left: 10px; right: 10px; top: 10px; max-width: none; }
 }
 @media (min-width: 701px) { .tree-view .tree-tools { flex-wrap: nowrap; } .tree-view .find { flex: 0 0 240px; } }
+
+/* Side panel on the tree: someone's details without leaving the tree */
+.tree-panel { position: absolute; z-index: 5; top: 66px; right: 14px; bottom: 14px; width: 372px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 12px 36px rgb(28 36 51 / 0.16); padding: 20px 20px 18px; cursor: auto; user-select: text; animation: panel-in 0.22s ease-out; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.panel-close { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--plaster); color: var(--ink); font: 400 22px/1 var(--sans); cursor: pointer; }
+.panel-head { display: flex; gap: 14px; align-items: flex-start; padding-right: 34px; }
+.panel-head > div { display: grid; gap: 4px; }
+.panel-head h2 { font-size: 25px; line-height: 1.15; margin: 0; }
+.panel-head .relation { font-size: 13.5px; }
+.panel-head .aka { font-size: 15.5px; }
+.panel-head .you-chip { margin-top: 4px; font-size: 13.5px; padding: 4px 10px; }
+.panel-pic { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; flex: none; }
+.tree-panel .vitals { margin: 16px 0 0; padding: 12px 0; gap: 6px 16px; font-size: 15px; }
+.tree-panel .vitals dt { font-size: 13.5px; }
+.tree-panel .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c, var(--ink-2)); margin-right: 7px; vertical-align: 1px; }
+.panel-facts { margin: 14px 0 0; padding-left: 18px; font: 400 15.5px/1.5 var(--serif); color: var(--ink-2); display: grid; gap: 6px; }
+.panel-kin { display: grid; gap: 10px; margin-top: 16px; }
+.panel-kin h3 { font: 600 12.5px var(--sans); color: var(--ink-2); margin: 0 0 4px; }
+.panel-kin > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.panel-kin h3 { flex-basis: 100%; }
+.pk { display: inline-flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); font: 500 14px/1.25 var(--sans); color: var(--ink); text-decoration: none; cursor: pointer; text-align: left; }
+.pk:hover { border-color: var(--ink-2); }
+.pk em { font-style: normal; font-size: 12px; color: var(--ink-2); }
+.pk.off { color: var(--ink-2); cursor: default; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.panel-actions .btn { padding: 8px 13px; font-size: 14px; }
+.tbox.sel { outline: 3px solid var(--pom); outline-offset: 2px; }
+.tree-view.has-panel .tree-help { display: none; }
+@media (max-width: 700px) {
+  .tree-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); animation-name: sheet-in; }
+  @keyframes sheet-in { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .tree-view.has-panel .tree-tools, .tree-view.has-panel .tree-intro { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tree-panel { animation: none; } }

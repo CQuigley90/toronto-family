@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeLayout } from "@/lib/layout";
 import type { Graph } from "@/lib/data";
+import type { Card, CardKin } from "@/lib/cards";
 import { myLine, relationTo } from "@/lib/kinship";
 import { useMe } from "./Who";
 import { Star } from "./Star";
@@ -16,7 +17,7 @@ const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
  * at any zoom. Find anyone by name, find yourself, or see the whole tree at once.
  * The view is a transform on the canvas, not a scroll box, so there is only one thing moving.
  */
-export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: React.ReactNode }) {
+export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards: Record<string, Card>; children?: React.ReactNode }) {
   const view = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const v = useRef({ x: 0, y: 0, z: 1 });
@@ -30,6 +31,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
   const [q, setQ] = useState("");
   const [findOpen, setFindOpen] = useState(false);
   const [overview, setOverview] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
   const { me } = useMe();
   const myId = me?.personId && g.p[me.personId] ? me.personId : null;
   const line = useMemo(() => (myId ? myLine(g, myId) : new Set<string>()), [g, myId]);
@@ -51,6 +53,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
     v.current = { x: b.x, y: b.y, z: zz };
     if (canvas.current) canvas.current.style.transform = `translate(${b.x}px, ${b.y}px) scale(${zz})`;
     setZ(zz);
+    try { sessionStorage.setItem("tf_view", JSON.stringify(v.current)); } catch { /* ignore */ }
   }, [bound]);
 
   /** Glide to a view. */
@@ -98,13 +101,32 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
     const b = t.boxes.find((x) => x.id === id);
     if (!b) return;
     setOverview(false);
-    lookAt(b.x + BOX_W / 2, b.y + BOX_H / 2, Math.max(v.current.z, 0.85));
+    const el = view.current, zz = Math.max(v.current.z, 0.85);
+    if (!el) return;
+    const narrow = el.clientWidth < 700;
+    // Leave room for the panel: on a computer it sits on the right, on a phone along the bottom.
+    const sx = narrow ? el.clientWidth / 2 : (el.clientWidth - 400) / 2, sy = narrow ? el.clientHeight * 0.22 : el.clientHeight / 2;
+    glide(sx - (b.x + BOX_W / 2) * zz, sy - (b.y + BOX_H / 2) * zz, zz);
     setFlash(id);
     setTimeout(() => setFlash(null), 2600);
   }, [t, lookAt]);
 
-  // Open on Raymond and Rose Marie; keep the view sensible when the window changes size.
-  useEffect(() => { center(0); }, [center]);
+  // Coming back to the tree puts you where you left it; otherwise open on Raymond and Rose Marie.
+  useEffect(() => {
+    let saved: { x: number; y: number; z: number } | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem("tf_view") || "null"); } catch { /* ignore */ }
+    if (saved && Number.isFinite(saved.z)) apply(saved.x, saved.y, clamp(saved.z)); else center(0);
+    const id = new URLSearchParams(window.location.search).get("p");
+    if (id && cards[id]) {
+      setSel(id);
+      // Move to them unless they're already in view above the panel.
+      const b = t.boxes.find((x) => x.id === id), el = view.current, { x, y, z: zz } = v.current;
+      const sx = b ? x + (b.x + BOX_W / 2) * zz : -1, sy = b ? y + (b.y + BOX_H / 2) * zz : -1;
+      const w = el ? el.clientWidth - (el.clientWidth < 700 ? 0 : 400) : 0, h = el ? el.clientHeight * (el.clientWidth < 700 ? 0.38 : 1) : 0;
+      if (!(sx > 20 && sx < w - 20 && sy > 20 && sy < h - 20)) goTo(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     const el = view.current;
     if (!el) return;
@@ -118,7 +140,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
     const el = view.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest(".find-list")) return;
+      if ((e.target as HTMLElement).closest(".find-list, .tree-panel")) return;
       e.preventDefault();
       if (anim.current) cancelAnimationFrame(anim.current);
       const r = el.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
@@ -134,7 +156,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
 
   // Drag with mouse, finger or pen; two fingers pinch.
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest(".tree-tools, .tree-intro")) return;
+    if ((e.target as HTMLElement).closest(".tree-tools, .tree-intro, .tree-panel")) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (anim.current) cancelAnimationFrame(anim.current);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -173,7 +195,23 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
       // One finger left after a pinch: carry on dragging from here.
       const [p] = [...pointers.current.values()];
       gesture.current = { moved: true, sx: p.x, sy: p.y, vx: v.current.x, vy: v.current.y };
-    } else if (pointers.current.size === 0) { gesture.current = null; setGrabbing(false); setTimeout(() => { suppressClick.current = false; }, 0); }
+    } else if (pointers.current.size === 0) {
+      if (gesture.current && !gesture.current.moved && !(e.target as HTMLElement).closest(".tbox")) closePanel();
+      gesture.current = null; setGrabbing(false); setTimeout(() => { suppressClick.current = false; }, 0); }
+  };
+  const open = (id: string, move = true) => {
+    setSel(id);
+    if (move) goTo(id);
+    try { window.history.replaceState(null, "", `/?p=${id}`); sessionStorage.setItem("tf_back", `/?p=${id}`); } catch { /* ignore */ }
+  };
+  function closePanel() {
+    setSel(null);
+    try { window.history.replaceState(null, "", "/"); sessionStorage.setItem("tf_back", "/"); } catch { /* ignore */ }
+  }
+  const onTile = (e: React.MouseEvent, id: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !cards[id]) return;
+    e.preventDefault();
+    open(id);
   };
   const onClickCapture = (e: React.MouseEvent) => {
     if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; }
@@ -190,6 +228,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
     else if (k === "+" || k === "=") zoomAt(v.current.z * 1.25, el.clientWidth / 2, el.clientHeight / 2);
     else if (k === "-") zoomAt(v.current.z / 1.25, el.clientWidth / 2, el.clientHeight / 2);
     else if (k === "0") center();
+    else if (k === "Escape" && sel) closePanel();
     else return;
     e.preventDefault();
   };
@@ -209,7 +248,7 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
 
   return (
     <div
-      className={`tree-view${grabbing ? " grabbing" : ""}`} ref={view} tabIndex={0} aria-label="Family tree. Drag to move, scroll or pinch to zoom."
+      className={`tree-view${grabbing ? " grabbing" : ""}${sel ? " has-panel" : ""}`} ref={view} tabIndex={0} aria-label="Family tree. Drag to move, scroll or pinch to zoom."
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClickCapture={onClickCapture} onKeyDown={onKeyDown}
     >
       <div className="tree-canvas" ref={canvas} style={{ width: t.width, height: t.height }}>
@@ -224,8 +263,8 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
           const rel = myId && !isMe ? relationTo(g, myId, b.id) : null;
           return (
             <Link
-              key={b.id} href={`/people/${b.id}`} draggable={false}
-              className={`tbox ${b.inlaw ? "inlaw" : `st-${b.status}`}${b.couple ? " couple" : ""}${mine ? " mine" : ""}${isMe ? " me" : ""}${flash === b.id ? " flash" : ""}`}
+              key={b.id} href={`/people/${b.id}`} draggable={false} onClick={(e) => onTile(e, b.id)} aria-current={sel === b.id ? "true" : undefined}
+              className={`tbox ${b.inlaw ? "inlaw" : `st-${b.status}`}${b.couple ? " couple" : ""}${mine ? " mine" : ""}${isMe ? " me" : ""}${flash === b.id ? " flash" : ""}${sel === b.id ? " sel" : ""}`}
               style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }} title={rel ? `${b.name}, ${rel}` : `${b.name}, ${b.title}`}
             >
               {b.portrait && <img className="tpic" src={b.portrait} alt="" loading="lazy" draggable={false} />}
@@ -246,12 +285,12 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
           <input
             className="find-input" value={q} placeholder="Find someone" aria-label="Find someone in the tree"
             onChange={(e) => { setQ(e.target.value); setFindOpen(true); }} onFocus={() => setFindOpen(true)} onBlur={() => setTimeout(() => setFindOpen(false), 150)}
-            onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { goTo(hits[0].id); setQ(""); setFindOpen(false); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setFindOpen(false); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { open(hits[0].id); setQ(""); setFindOpen(false); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setFindOpen(false); }}
           />
           {findOpen && hits.length > 0 && (
             <ul className="find-list">
               {hits.map((h) => (
-                <li key={h.id}><button onMouseDown={(e) => e.preventDefault()} onClick={() => { goTo(h.id); setQ(""); setFindOpen(false); }}>
+                <li key={h.id}><button onMouseDown={(e) => e.preventDefault()} onClick={() => { open(h.id); setQ(""); setFindOpen(false); }}>
                   <strong>{h.name}</strong><em>{(myId && relationTo(g, myId, h.id)) || h.title}</em>
                 </button></li>
               ))}
@@ -267,7 +306,53 @@ export function Tree({ t, g, children }: { t: TreeLayout; g: Graph; children?: R
           <button onClick={() => zoomBtn(1.3)} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
         </span>
       </div>
-      <p className="tree-help">Drag to move. Scroll or pinch to zoom.</p>
+      <p className="tree-help">Drag to move. Scroll or pinch to zoom. Click anyone to learn about them.</p>
+      {sel && cards[sel] && <Panel c={cards[sel]} rel={myId && myId !== sel ? relationTo(g, myId, sel) : null} isMe={myId === sel} inTree={(id) => t.boxes.some((b) => b.id === id && !b.ghost)} onPick={(id) => open(id)} onClose={closePanel} />}
     </div>
+  );
+}
+
+/** Someone's details, beside the tree, so you don't lose your place. */
+function Panel({ c, rel, isMe, inTree, onPick, onClose }: { c: Card; rel: string | null; isMe: boolean; inTree: (id: string) => boolean; onPick: (id: string) => void; onClose: () => void }) {
+  const first = c.name.split(" ")[0];
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current?.scrollTo(0, 0); }, [c.id]);
+  const kin = (k: CardKin, i: number) => {
+    const body = <><strong>{k.name}</strong>{k.note && <em>{k.note}</em>}</>;
+    if (k.id && inTree(k.id)) return <button key={i} className="pk" onClick={() => onPick(k.id!)}>{body}</button>;
+    if (k.id) return <Link key={i} className="pk" href={`/people/${k.id}`}>{body}</Link>;
+    return <span key={i} className="pk off">{body}</span>;
+  };
+  return (
+    <aside className="tree-panel" ref={ref} aria-label={`About ${c.name}`}>
+      <button className="panel-close" onClick={onClose} aria-label="Close">×</button>
+      <div className="panel-head">
+        {c.portrait && <img src={c.portrait} alt="" className="panel-pic" />}
+        <div>
+          <span className="relation">{c.relation}</span>
+          <h2>{c.name}</h2>
+          {c.aka && <span className="aka">{c.aka}</span>}
+          {(rel || isMe) && <span className="you-chip">{isMe ? "This is you" : `Your ${rel}`}</span>}
+        </div>
+      </div>
+      {(c.born || c.died || c.came || c.line || c.status) && <dl className="vitals">
+        {c.born && <><dt>Born</dt><dd>{c.born}</dd></>}
+        {c.died && <><dt>Died</dt><dd>{c.died}</dd></>}
+        {c.came && <><dt>Came to America</dt><dd>{c.came}</dd></>}
+        {c.line && <><dt>Family line</dt><dd><Link href={`/lines/${c.line.key}`}>{c.line.name}</Link></dd></>}
+        {c.status && <><dt>How we know</dt><dd><span className={`dot st-${c.statusKey}`} />{c.status}</dd></>}
+      </dl>}
+      {c.facts.length > 0 && <ul className="panel-facts">{c.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>}
+      {(c.parents.length > 0 || c.spouse || c.children.length > 0) && <div className="panel-kin">
+        {c.parents.length > 0 && <div><h3>Parents</h3>{c.parents.map(kin)}</div>}
+        {c.spouse && <div><h3>Married</h3>{kin(c.spouse, 0)}</div>}
+        {c.children.length > 0 && <div><h3>{c.children.length > 1 ? "Children" : "Child"}</h3>{c.children.map(kin)}</div>}
+      </div>}
+      <div className="panel-actions">
+        <Link href={`/people/${c.id}`} className="btn">{c.more > 0 ? `Everything about ${first}` : `Open ${first}'s page`}</Link>
+        <Link href={`/photo?about=${c.id}`} className="btn ghost">Add a photo</Link>
+        <Link href={`/add?about=${c.id}`} className="btn ghost">Add details</Link>
+      </div>
+    </aside>
   );
 }
