@@ -9,6 +9,8 @@ import { Star } from "./Star";
 
 const BOX_W = 204, BOX_H = 56;
 const MIN = 0.12, MAX = 1.5;
+/** Open space around the tree (in tree units) so it can be dragged any direction, like a table top. */
+const M = 480;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
 
 /*
@@ -47,7 +49,7 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
     if (!el) return;
     const zz = nz ?? zRef.current;
     zRef.current = zz; setZ(zz);
-    requestAnimationFrame(() => el.scrollTo({ left: Math.max(0, x * zz - el.clientWidth / 2), top: Math.max(0, y * zz - el.clientHeight / 2), behavior: smooth ? "smooth" : "auto" }));
+    requestAnimationFrame(() => el.scrollTo({ left: (x + M) * zz - el.clientWidth / 2, top: (y + M) * zz - el.clientHeight / 2, behavior: smooth ? "smooth" : "auto" }));
   }, []);
 
   const center = useCallback((nz?: number, smooth = false) => {
@@ -69,7 +71,7 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
     if (!el) return;
     const nz = clamp(Math.min(el.clientWidth / t.width, el.clientHeight / t.height));
     zRef.current = nz; setZ(nz);
-    requestAnimationFrame(() => { el.scrollLeft = 0; el.scrollTop = 0; });
+    requestAnimationFrame(() => { el.scrollLeft = M * nz - (el.clientWidth - t.width * nz) / 2; el.scrollTop = M * nz - (el.clientHeight - t.height * nz) / 2; });
   }, [t]);
 
   useEffect(() => { center(window.innerWidth < 700 ? 0.6 : 0.85); }, [center]);
@@ -154,8 +156,8 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
         className={`tree-scroll${grabbing ? " grabbing" : ""}${myId ? " has-me" : ""}`} ref={scroller} tabIndex={0} aria-label="Family tree. Drag to move around."
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={onClickCapture}
       >
-        <div style={{ width: t.width * z, height: t.height * z }}>
-          <div className="tree-canvas" style={{ width: t.width, height: t.height, transform: `scale(${z})` }}>
+        <div style={{ width: (t.width + 2 * M) * z, height: (t.height + 2 * M) * z, position: "relative" }}>
+          <div className="tree-canvas" style={{ position: "absolute", left: M * z, top: M * z, width: t.width, height: t.height, transform: `scale(${z})` }}>
             <svg className="tree-lines" width={t.width} height={t.height} aria-hidden="true">
               {t.paths.map((p, i) => <path key={i} d={p.d} className={p.marriage ? "marriage" : p.dashed ? "step" : undefined} />)}
             </svg>
