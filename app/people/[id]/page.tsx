@@ -78,9 +78,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         <h2>Family</h2>
         {fam ? (
           <dl className="kin">
-            <dt>Parents</dt>
-            <dd>{fam.parents.map((x, i) => <span key={i}>{i > 0 && " and "}{x.id ? <Link href={`/people/${x.id}`}>{x.name}</Link> : x.name}{x.note ? ` (${x.note})` : ""}</span>)}</dd>
-            {fam.spouse && <><dt>Married</dt><dd>{fam.spouse}</dd></>}
+            {fam.parents.length > 0 && <><dt>Parents</dt>
+            <dd>{fam.parents.map((x, i) => <span key={i}>{i > 0 && " and "}{x.id ? <Link href={`/people/${x.id}`}>{x.name}</Link> : x.name}{x.note ? ` (${x.note})` : ""}</span>)}</dd></>}
+            {fam.spouse && <><dt>Married</dt><dd><Link href={`/people/${fam.spouse.id}`}>{fam.spouse.name}</Link></dd></>}
             {fam.children.length > 0 && <><dt>Children</dt><dd>{fam.children.map((c, i) => <span key={c.id}>{i > 0 && ", "}<Link href={`/people/${c.id}`}>{c.name}</Link>{c.step ? " (stepchild)" : ""}</span>)}</dd></>}
           </dl>
         ) : (

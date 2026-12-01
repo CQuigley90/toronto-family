@@ -9,8 +9,8 @@ export default function People() {
   const order = (a: string, b: string) => generation(a) - generation(b);
   const side = (s: "raymond" | "rosemarie") => people.filter((p) => sideOf(p.id) === s && p.id !== (s === "raymond" ? "raymond" : "rosemarie")).sort((a, b) => order(a.id, b.id));
   const families = KIN.filter((k) => k.parent === "couple").map((c) => {
-    const under = (id: string): string[] => KIN.filter((k) => k.parent === id).flatMap((k) => [k.id, ...under(k.id)]);
-    return { head: by[c.id], rest: under(c.id).map((id) => by[id]) };
+    const under = (id: string): string[] => KIN.filter((k) => k.parent === id).flatMap((k) => [k.id, ...(k.spouse ? [k.spouse] : []), ...under(k.id)]);
+    return { head: by[c.id], rest: [...(c.spouse ? [c.spouse] : []), ...under(c.id)].map((id) => by[id]) };
   });
   return (
     <div className="wrap">

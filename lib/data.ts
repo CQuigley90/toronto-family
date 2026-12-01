@@ -27,46 +27,74 @@ const OVERRIDES: Record<string, Partial<Person>> = {
 
 /*
  * Raymond and Rose Marie's descendants, as the family gave them (December 2026). "parent" is the
- * child of Raymond and Rose Marie (or their descendant) they come through; "step" marks a stepchild;
- * "otherParent" and "spouse" are shown as names only.
+ * child of Raymond and Rose Marie (or their descendant) they come through; "step" marks a stepchild
+ * of that person; "otherParent" is the child's other parent; "spouse" is the id of their husband or wife.
  */
 type Kin = { id: string; name: string; aka?: string; sex?: "m" | "f"; parent: string; step?: boolean; otherParent?: string; spouse?: string };
 export const KIN: Kin[] = [
   // Their children, in the order the family listed them
-  { id: "robin", name: "Robin Ricciardi", sex: "f", parent: "couple", spouse: "Joseph Ricciardi" },
-  { id: "renay", name: "Renay McBride", aka: "born Renay Toronto", sex: "f", parent: "couple", spouse: "Mike McBride" },
-  { id: "romy", name: "Romy Marra", aka: "born Romy Toronto", sex: "f", parent: "couple", spouse: "Joe Marra" },
-  { id: "ryan", name: "Ryan Toronto", sex: "m", parent: "couple", spouse: "Brooke" },
+  { id: "robin", name: "Robin Ricciardi", sex: "f", parent: "couple", spouse: "joseph-ricciardi" },
+  { id: "renay", name: "Renay McBride", aka: "born Renay Toronto", sex: "f", parent: "couple", spouse: "mike-mcbride" },
+  { id: "romy", name: "Romy Marra", aka: "born Romy Toronto", sex: "f", parent: "couple", spouse: "joe-marra" },
+  { id: "ryan", name: "Ryan Toronto", sex: "m", parent: "couple", spouse: "brooke" },
   // Robin's family
   { id: "collin", name: "Collin Quigley", sex: "m", parent: "robin", otherParent: "Chris Quigley" },
   { id: "ashlynn", name: "Ashlynn Quigley", sex: "f", parent: "robin", otherParent: "Chris Quigley" },
-  { id: "brennan", name: "Brennan Quigley", sex: "m", parent: "robin", otherParent: "Chris Quigley", spouse: "Nikki" },
-  { id: "fitz", name: "Fitz Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
-  { id: "harrison", name: "Harrison Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
-  { id: "teddy", name: "Teddy Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
-  { id: "joey", name: "Joey Ricciardi", sex: "m", parent: "robin", step: true, otherParent: "Joseph Ricciardi" },
-  { id: "christina", name: "Christina O'Connell", aka: "born Christina Ricciardi", sex: "f", parent: "robin", step: true, otherParent: "Joseph Ricciardi", spouse: "Bucky O'Connell" },
-  { id: "cade", name: "Cade O'Connell", parent: "christina", otherParent: "Bucky O'Connell" },
-  { id: "carter", name: "Carter O'Connell", parent: "christina", otherParent: "Bucky O'Connell" },
+  { id: "brennan", name: "Brennan Quigley", sex: "m", parent: "robin", otherParent: "Chris Quigley", spouse: "nikki" },
+  { id: "fitz", name: "Fitz Quigley", sex: "m", parent: "brennan", otherParent: "nikki" },
+  { id: "harrison", name: "Harrison Quigley", sex: "m", parent: "brennan", otherParent: "nikki" },
+  { id: "teddy", name: "Teddy Quigley", sex: "m", parent: "brennan", otherParent: "nikki" },
+  { id: "joey", name: "Joey Ricciardi", sex: "m", parent: "robin", step: true, otherParent: "joseph-ricciardi" },
+  { id: "christina", name: "Christina O'Connell", aka: "born Christina Ricciardi", sex: "f", parent: "robin", step: true, otherParent: "joseph-ricciardi", spouse: "bucky-oconnell" },
+  { id: "cade", name: "Cade O'Connell", parent: "christina", otherParent: "bucky-oconnell" },
+  { id: "carter", name: "Carter O'Connell", parent: "christina", otherParent: "bucky-oconnell" },
   // Renay's family
-  { id: "chase", name: "Chase McBride", parent: "renay", otherParent: "Mike McBride" },
-  { id: "halle", name: "Halle McBride", sex: "f", parent: "renay", otherParent: "Mike McBride" },
-  { id: "keefer", name: "Keefer McBride", parent: "renay", step: true, otherParent: "Mike McBride" },
-  { id: "ryan-mcbride", name: "Ryan McBride", parent: "renay", step: true, otherParent: "Mike McBride" },
+  { id: "chase", name: "Chase McBride", parent: "renay", otherParent: "mike-mcbride" },
+  { id: "halle", name: "Halle McBride", sex: "f", parent: "renay", otherParent: "mike-mcbride" },
+  { id: "keefer", name: "Keefer McBride", sex: "m", parent: "renay", step: true, otherParent: "mike-mcbride" },
+  { id: "ryan-mcbride", name: "Ryan McBride", sex: "m", parent: "renay", step: true, otherParent: "mike-mcbride" },
   // Romy's family
-  { id: "taylor", name: "Taylor Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
-  { id: "lauren", name: "Lauren Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
+  { id: "taylor", name: "Taylor Marra", sex: "f", parent: "romy", otherParent: "joe-marra" },
+  { id: "lauren", name: "Lauren Marra", sex: "f", parent: "romy", otherParent: "joe-marra" },
   { id: "cece", name: "CeCe Marra", sex: "f", parent: "lauren" },
   // Ryan's family
   { id: "tj", name: "TJ Toronto", sex: "m", parent: "ryan" },
 ];
 export const kin: Record<string, Kin> = Object.fromEntries(KIN.map((k) => [k.id, k]));
 
+/** Husbands and wives who married into the family. */
+type Spouse = { id: string; name: string; sex: "m" | "f"; of: string };
+export const SPOUSES: Spouse[] = [
+  { id: "joseph-ricciardi", name: "Joseph Ricciardi", sex: "m", of: "robin" },
+  { id: "mike-mcbride", name: "Mike McBride", sex: "m", of: "renay" },
+  { id: "joe-marra", name: "Joe Marra", sex: "m", of: "romy" },
+  { id: "brooke", name: "Brooke", sex: "f", of: "ryan" },
+  { id: "nikki", name: "Nikki", sex: "f", of: "brennan" },
+  { id: "bucky-oconnell", name: "Bucky O'Connell", sex: "m", of: "christina" },
+];
+export const spouseRec: Record<string, Spouse> = Object.fromEntries(SPOUSES.map((x) => [x.id, x]));
+const sexOf = (id: string) => kin[id]?.sex ?? spouseRec[id]?.sex;
+
+/** How a child hangs in the tree: from both parents (the couple), only the descendant, or only the spouse (a stepchild). */
+export function childLink(k: Kin): "couple" | "own" | "spouse" {
+  const p = kin[k.parent];
+  if (!p?.spouse) return "own";
+  if (k.step) return "spouse";
+  return k.otherParent === p.spouse ? "couple" : "own";
+}
+
 const seedFor = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
-const KIN_PEOPLE: Person[] = KIN.filter((k) => !seedFor[k.id] && k.id !== "robin").map((k) => ({
-  id: k.id, name: k.name, aka: k.aka, status: "family", facts: [],
-  ...(k.step || k.parent === "couple" ? (k.parent === "couple" ? { father: "raymond", mother: "rosemarie" } : {}) : { [kin[k.parent]?.sex === "m" ? "father" : "mother"]: k.parent }),
-}));
+const KIN_PEOPLE: Person[] = [
+  ...KIN.filter((k) => !seedFor[k.id] && k.id !== "robin").map((k): Person => {
+    const p: Person = { id: k.id, name: k.name, aka: k.aka, status: "family", facts: [] };
+    if (k.parent === "couple") { p.father = "raymond"; p.mother = "rosemarie"; return p; }
+    // Biological parents: the descendant (unless a stepchild), and the other parent if they're in the app.
+    const bio = [k.step ? undefined : k.parent, k.otherParent && spouseRec[k.otherParent] ? k.otherParent : undefined].filter(Boolean) as string[];
+    bio.forEach((id) => { if (sexOf(id) === "m") p.father = id; else p.mother = id; });
+    return p;
+  }),
+  ...SPOUSES.map((x): Person => ({ id: x.id, name: x.name, status: "family", facts: [] })),
+];
 
 const all = [...PEOPLE.map((p) => ({ ...p, ...(OVERRIDES[p.id] ?? {}) })), ...KIN_PEOPLE];
 const byAll = Object.fromEntries(all.map((p) => [p.id, p]));
@@ -89,6 +117,7 @@ climb("raymond", "raymond", 0);
 climb("rosemarie", "rosemarie", 0);
 const downDepth = (k: Kin): number => (k.parent === "couple" ? 1 : downDepth(kin[k.parent]) + 1);
 KIN.forEach((k) => { rel[k.id] = { side: "down", depth: -downDepth(k), male: k.sex === "m" }; });
+SPOUSES.forEach((x) => { rel[x.id] = { side: "down", depth: rel[x.of].depth, male: x.sex === "m" }; });
 
 const kept = all.filter((p) => rel[p.id]);
 // Living people's exact birthdays stay out of the app, including where an ancestor's notes mention them.
@@ -116,6 +145,8 @@ export function relation(id: string) {
   if (id === "raymond") return "Rose Marie's husband";
   if (id === "rosemarie") return "Raymond's wife";
   if (r.side === "down") {
+    const sp = spouseRec[id];
+    if (sp) return `${by[sp.of].name.split(" ")[0]}'s ${sp.sex === "m" ? "husband" : "wife"}`;
     const k = kin[id];
     const sex = k.sex === "m" ? 0 : k.sex === "f" ? 1 : 2;
     if (k.step) return `${by[k.parent].name.split(" ")[0]}'s ${["stepson", "stepdaughter", "stepchild"][sex]}`;
@@ -151,13 +182,21 @@ export function spouseOf(id: string) {
 
 /** A descendant's family as names and links: parents, spouse, children. */
 export function familyOf(id: string) {
+  const name = (pid: string) => ({ id: pid, name: by[pid].name });
+  const sp = spouseRec[id];
+  if (sp) {
+    // Someone who married in: their spouse, and the children of theirs who are in the app.
+    const kids = KIN.filter((c) => c.otherParent === id).map((c) => ({ id: c.id, name: c.name, step: false }));
+    return { parents: [], spouse: name(sp.of), children: kids };
+  }
   const k = kin[id];
   if (!k) return null;
   const parents: { id?: string; name: string; note?: string }[] = [];
-  if (k.parent === "couple") parents.push({ id: "raymond", name: by.raymond.name }, { id: "rosemarie", name: by.rosemarie.name });
-  else if (k.step) parents.push({ name: k.otherParent ?? "" }, { id: k.parent, name: by[k.parent].name, note: kin[k.parent]?.sex === "m" ? "stepfather" : "stepmother" });
-  else { parents.push({ id: k.parent, name: by[k.parent].name }); if (k.otherParent) parents.push({ name: k.otherParent }); }
-  return { parents: parents.filter((x) => x.name), spouse: k.spouse, children: childrenOf(id).map((c) => ({ id: c.id, name: c.name, step: Boolean(kin[c.id]?.step) })) };
+  const other = k.otherParent ? (spouseRec[k.otherParent] ? name(k.otherParent) : { name: k.otherParent }) : null;
+  if (k.parent === "couple") parents.push(name("raymond"), name("rosemarie"));
+  else if (k.step) { if (other) parents.push(other); parents.push({ ...name(k.parent), note: kin[k.parent]?.sex === "m" ? "stepfather" : "stepmother" }); }
+  else { parents.push(name(k.parent)); if (other) parents.push(other); }
+  return { parents, spouse: k.spouse ? name(k.spouse) : undefined, children: childrenOf(id).map((c) => ({ id: c.id, name: c.name, step: Boolean(kin[c.id]?.step && kin[c.id].parent === id) })) };
 }
 
 /* ---------- Family lines (only the ones Raymond and Rose Marie descend from) ---------- */
@@ -216,8 +255,6 @@ export const identities: Identity[] = [
   ...(["raymond", "rosemarie"] as const).map((id): Identity => ({ key: id, personId: id, name: id === "rosemarie" ? "Rose Marie Toronto" : by[id].name, relation: id === "raymond" ? "Rose Marie's husband" : "Raymond's wife" })),
   ...KIN.flatMap((k) => {
     const me: Identity = { key: k.id, personId: k.id, name: k.name, relation: relation(k.id) };
-    if (!k.spouse) return [me];
-    const first = k.name.split(" ")[0];
-    return [me, { key: `${k.id}-spouse`, name: k.spouse, relation: `${first}'s ${k.sex === "f" ? "husband" : "wife"}` }];
+    return k.spouse ? [me, { key: k.spouse, personId: k.spouse, name: by[k.spouse].name, relation: relation(k.spouse) }] : [me];
   }),
 ];

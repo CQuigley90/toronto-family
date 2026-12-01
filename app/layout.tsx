@@ -9,6 +9,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Star } from "@/components/Star";
 import { Hello } from "@/components/Who";
+import { Chrome } from "@/components/Chrome";
 
 const DESCRIPTION = "Raymond and Rose Marie Toronto's family tree, from Marsico Nuovo, Sicily and Damascus to today. Explore the family, read the stories and share your own memories.";
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <Chrome>
         <header className="top">
           <div className="top-in">
             <Link href="/" className="brand"><Star size={28} />The Toronto Family</Link>
@@ -35,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <div className="hello-row"><Hello /></div>
+        </Chrome>
         <main>{children}</main>
         <footer className="foot">
           <div className="wrap">

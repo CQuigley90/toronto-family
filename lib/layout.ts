@@ -1,4 +1,4 @@
-import { by, years, relation, COUPLE, KIN, kin, type Person, type Status } from "./data";
+import { by, years, relation, COUPLE, KIN, kin, spouseRec, childLink, type Person, type Status } from "./data";
 
 /* Tree layout: Raymond and Rose Marie in the middle column, their ancestors fanning out to the
    right (Raymond's above, Rose Marie's below) and their descendants to the left. */
@@ -7,9 +7,9 @@ export const BOX_W = 204, BOX_H = 56, COL = 244, ROW = 66, PAD = 24;
 
 export type TreeBox = {
   id: string; x: number; y: number; name: string; sub: string; title: string;
-  status?: Status; immigrant?: string; couple?: boolean; ghost?: string;
+  status?: Status; immigrant?: string; couple?: boolean; ghost?: string; inlaw?: boolean;
 };
-export type TreePath = { d: string; dashed?: boolean };
+export type TreePath = { d: string; dashed?: boolean; marriage?: boolean };
 export type TreeLayout = { boxes: TreeBox[]; paths: TreePath[]; width: number; height: number; medallion: { x: number; y: number } };
 
 type Node = { id: string; level: number; y: number; ghost?: string; parents: Node[]; down?: boolean };
@@ -39,15 +39,38 @@ export function treeLayout(): TreeLayout {
   const rose = place(COUPLE.wife, 0);
   const mid = (ray.y + rose.y) / 2;
 
-  // Descendants grow to the left: each child of a person in the column to their left, stacked.
+  // Descendants grow to the left, each a column further out. A married descendant's husband or wife
+  // gets the tile just below theirs. Shared children hang from the pair; a descendant's own children
+  // from them alone; their spouse's children (stepchildren) from the spouse, on a dashed line.
   let nd = 0;
-  const kids = (id: string) => KIN.filter((k) => k.parent === id);
-  const down: { node: Node; kids: Node[] }[] = [];
+  type Group = { node: Node; spouse?: Node; own: Node[]; shared: Node[]; spouseOnly: Node[] };
+  const groups: Group[] = [];
   const placeDown = (id: string, level: number): Node => {
-    const ch = kids(id).map((k) => placeDown(k.id, level - 1));
-    const node: Node = { id, level, y: ch.length ? (ch[0].y + ch[ch.length - 1].y) / 2 : nd++, parents: [], down: true };
-    if (ch.length) down.push({ node, kids: ch });
+    const ch = KIN.filter((k) => k.parent === id);
+    const sp = id === "couple" ? undefined : kin[id]?.spouse;
+    const order = (t: string) => ch.filter((k) => (id === "couple" ? "couple" : childLink(k)) === t);
+    const start = nd;
+    const own = order("own").map((k) => placeDown(k.id, level - 1));
+    const shared = order("couple").map((k) => placeDown(k.id, level - 1));
+    const spouseOnly = order("spouse").map((k) => placeDown(k.id, level - 1));
+    const all = [...own, ...shared, ...spouseOnly];
+    let y: number, sy: number | undefined;
+    if (!sp) {
+      y = all.length ? (all[0].y + all[all.length - 1].y) / 2 : nd++;
+    } else {
+      // The pair needs two rows; centre it on the children where there are enough of them.
+      if (!all.length) { y = nd; sy = nd + 1; nd += 2; }
+      else {
+        const first = all[0].y, last = all[all.length - 1].y;
+        if (last - first < 1) { y = first; sy = first + 1; nd = Math.max(nd, start + 2); }
+        else { const m = (first + last) / 2; y = m - 0.5; sy = m + 0.5; }
+      }
+    }
+    const node: Node = { id, level, y, parents: [], down: true };
+    const spouse: Node | undefined = sp ? { id: sp, level, y: sy!, parents: [], down: true } : undefined;
     if (id !== "couple") nodes.push(node);
+    if (spouse) nodes.push(spouse);
+    if (all.length || spouse) groups.push({ node, spouse, own, shared: id === "couple" ? all : shared, spouseOnly });
     return node;
   };
   const root = placeDown("couple", 0);
@@ -66,7 +89,8 @@ export function treeLayout(): TreeLayout {
     if (n.ghost) return { id: n.id, x: X(n.level), y: Y(n.y), name: n.ghost, sub: "", title: n.ghost, ghost: n.ghost };
     const p = by[n.id] as Person;
     const k = kin[n.id];
-    const yrs = k ? [years(p), k.spouse ? `m. ${k.spouse}` : "", k.step && !k.spouse ? relation(p.id) : ""].filter(Boolean).join(" · ") : years(p);
+    if (spouseRec[n.id]) return { id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub: relation(p.id), title: relation(p.id), inlaw: true };
+    const yrs = k ? [years(p), k.step ? relation(p.id) : ""].filter(Boolean).join(" · ") : years(p);
     return {
       id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub: yrs, title: relation(p.id),
       status: p.status, immigrant: p.immigrant ? (p.immigrant.arrived?.match(/\d{4}/) ? `came ${/about/.test(p.immigrant.arrived) ? "c. " : ""}${p.immigrant.arrived.match(/\d{4}/)![0]}` : `from ${p.immigrant.from.replace(/ \(.*\)/, "")}`) : undefined,
@@ -82,17 +106,34 @@ export function treeLayout(): TreeLayout {
     const [f, m] = n.parents.map((q) => Y(q.y) + BOX_H / 2);
     paths.push({ d: `M${x1},${ym} H${xm} M${xm},${f} V${m} M${xm},${f} H${x2} M${xm},${m} H${x2}` });
   });
-  // Children to the left of their parent; the couple's children hang from a bracket joining Raymond and Rose Marie.
+  // Children to the left of their parents; the couple's children hang from a bracket joining Raymond and Rose Marie.
   const xb = X(0) - gap / 2;
-  down.forEach(({ node, kids: ch }) => {
-    const isRoot = node.id === "couple";
-    const xm = isRoot ? xb : X(node.level) - gap / 2;
-    const ys = ch.map((c) => Y(c.y) + BOX_H / 2);
-    const top = isRoot ? Math.min(...ys, Y(rayY) + BOX_H / 2) : Math.min(...ys, Y(node.y) + BOX_H / 2);
-    const bot = isRoot ? Math.max(...ys, Y(roseY) + BOX_H / 2) : Math.max(...ys, Y(node.y) + BOX_H / 2);
-    if (isRoot) paths.push({ d: `M${xb},${top} V${bot} M${xb},${Y(rayY) + BOX_H / 2} H${X(0)} M${xb},${Y(roseY) + BOX_H / 2} H${X(0)}` });
-    else paths.push({ d: `M${X(node.level)},${Y(node.y) + BOX_H / 2} H${xm} M${xm},${top} V${bot}` });
-    ch.forEach((c, i) => paths.push({ d: `M${xm},${ys[i]} H${X(c.level) + BOX_W}`, dashed: Boolean(kin[c.id]?.step) }));
+  const mid2 = (n: Node) => Y(n.y) + BOX_H / 2;
+  const fan = (xm: number, fromY: number[], kids: Node[], dashed?: boolean) => {
+    if (!kids.length) return;
+    const ys = kids.map(mid2);
+    paths.push({ d: `M${xm},${Math.min(...ys, ...fromY)} V${Math.max(...ys, ...fromY)}`, dashed });
+    kids.forEach((c, i) => paths.push({ d: `M${xm},${ys[i]} H${X(c.level) + BOX_W}`, dashed: dashed || Boolean(kin[c.id]?.step) }));
+  };
+  groups.forEach((g) => {
+    if (g.node.id === "couple") {
+      paths.push({ d: `M${xb},${Y(rayY) + BOX_H / 2} V${Y(roseY) + BOX_H / 2} M${xb},${Y(rayY) + BOX_H / 2} H${X(0)} M${xb},${Y(roseY) + BOX_H / 2} H${X(0)}` });
+      fan(xb, [Y(midY) + BOX_H / 2], g.shared);
+      return;
+    }
+    const left = X(g.node.level), xm = left - gap / 2;
+    if (g.spouse) {
+      // Married: a short link between the two tiles.
+      const cx = left + BOX_W / 2;
+      paths.push({ d: `M${cx},${Y(g.node.y) + BOX_H} V${Y(g.spouse.y)}`, marriage: true });
+    }
+    if (g.own.length) { paths.push({ d: `M${left},${mid2(g.node)} H${xm}` }); fan(xm, [mid2(g.node)], g.own); }
+    if (g.shared.length && g.spouse) {
+      const yA = mid2(g.node), yB = mid2(g.spouse);
+      paths.push({ d: `M${left},${yA} H${xm} M${left},${yB} H${xm}` });
+      fan(xm, [yA, yB], g.shared);
+    }
+    if (g.spouseOnly.length && g.spouse) { paths.push({ d: `M${left},${mid2(g.spouse)} H${xm}` }); fan(xm, [mid2(g.spouse)], g.spouseOnly, true); }
   });
   const rows = Math.max(...nodes.map((n) => n.y)) + 1;
   return {
