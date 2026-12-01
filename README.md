@@ -9,3 +9,13 @@ A family-tree app for Raymond and Rose Marie Toronto: their ancestors (to the ri
 - Everything specific to this app lives in `lib/data.ts`: who is shown (Raymond and Rose Marie's ancestors and descendants), display names, Rose Marie's memories, and which research to-dos appear.
 
 Living people are shown with their birth year only, and the site asks search engines not to index it.
+
+## The family and shared memories
+
+- Raymond and Rose Marie's descendants (and stepchildren) are listed in `KIN` in `lib/data.ts`.
+- Relatives pick who they are on `/me` (remembered in the browser), and share memories on `/share`:
+  recordings (with a live transcript where the browser supports speech recognition), writing, photos or papers.
+- Submissions are stored privately in the Vercel Blob store `toronto-family-memories` and appear only after
+  approval on `/review` (password in the `ADMIN_PASSWORD` environment variable). Approved memories show on the
+  pages of the people they're about and on `/memories`.
+- To try sharing locally without the cloud store, run with `TF_LOCAL_STORE=/some/folder`.
