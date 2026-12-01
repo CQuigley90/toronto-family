@@ -8,8 +8,8 @@ import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Star } from "@/components/Star";
-import { Hello, Welcome } from "@/components/Who";
-import { Chrome } from "@/components/Chrome";
+import { Hello } from "@/components/Who";
+import { Chrome, HeaderHeight } from "@/components/Chrome";
 
 const DESCRIPTION = "Raymond and Rose Marie Toronto's family tree, from Marsico Nuovo, Sicily and Damascus to today. Explore the family, read the stories and share your own memories.";
 export const metadata: Metadata = {
@@ -36,15 +36,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <span className="top-end"><Hello /><Link href="/share" className="btn share-btn">Share a memory</Link></span>
           </div>
         </header>
-        <div className="hello-row"><Welcome /></div>
+        <HeaderHeight />
         </Chrome>
         <main>{children}</main>
+        <Chrome hideOn={["/welcome", "/"]}>
         <footer className="foot">
           <div className="wrap">
             <span>Made for the family, Christmas 2026. <Link href="/about">About this app and the family star</Link></span>
             <span>Every person and fact is marked with how sure we are. <Link href="/research#key">What the colors mean</Link></span>
           </div>
         </footer>
+        </Chrome>
       </body>
     </html>
   );
