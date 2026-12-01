@@ -8,7 +8,7 @@ import { useMe } from "./Who";
 import { Star } from "./Star";
 
 const BOX_W = 204, BOX_H = 56;
-const MIN = 0.3, MAX = 1.5;
+const MIN = 0.12, MAX = 1.5;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
 
 /*
@@ -26,6 +26,7 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
   const [flash, setFlash] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const [overview, setOverview] = useState(false);
   const { me } = useMe();
   const myId = me?.personId && g.p[me.personId] ? me.personId : null;
   const line = useMemo(() => (myId ? myLine(g, myId) : new Set<string>()), [g, myId]);
@@ -57,6 +58,7 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
   const goTo = useCallback((id: string) => {
     const b = t.boxes.find((x) => x.id === id);
     if (!b) return;
+    setOverview(false);
     lookAt(b.x + BOX_W / 2, b.y + BOX_H / 2, Math.max(zRef.current, 0.8), true);
     setFlash(id);
     setTimeout(() => setFlash(null), 2400);
@@ -141,10 +143,11 @@ export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
         </div>
         <span className="tool-group">
           {myId && <button onClick={() => goTo(myId)} className="tool-text">Find me</button>}
-          <button onClick={() => center(undefined, true)} className="tool-text"><span className="wide">Raymond &amp; Rose Marie</span><span className="narrow-only">Center</span></button>
-          <button onClick={fit} className="tool-text"><span className="wide">Whole tree</span><span className="narrow-only">All</span></button>
+          {overview
+            ? <button onClick={() => { setOverview(false); center(window.innerWidth < 700 ? 0.6 : 0.85); }} className="tool-text">Zoom back in</button>
+            : <button onClick={() => { setOverview(true); fit(); }} className="tool-text">See the whole tree</button>}
           <button onClick={() => zoomTo(zRef.current / 1.25)} disabled={z <= MIN + 0.001} aria-label="Zoom out">−</button>
-          <button onClick={() => zoomTo(zRef.current * 1.25)} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
+          <button onClick={() => { setOverview(false); zoomTo(zRef.current * 1.25); }} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
         </span>
       </div>
       <div
