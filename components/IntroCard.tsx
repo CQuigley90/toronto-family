@@ -4,9 +4,9 @@ import { Welcome } from "./Who";
 
 /** The card floating over the tree: title, a line about the family, the key and the buttons. Folds away. */
 export function IntroCard({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    try { if (localStorage.getItem("tf_intro") === "closed" || window.innerWidth < 700) setOpen(false); } catch { /* ignore */ }
+    try { if (localStorage.getItem("tf_intro") === "open" && window.innerWidth >= 700) setOpen(true); } catch { /* ignore */ }
   }, []);
   const toggle = (o: boolean) => { setOpen(o); try { localStorage.setItem("tf_intro", o ? "open" : "closed"); } catch { /* ignore */ } };
   return (

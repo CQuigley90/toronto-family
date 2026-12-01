@@ -332,7 +332,7 @@ function Panel({ c, rel, isMe, inTree, onPick, onClose }: { c: Card; rel: string
           <span className="relation">{c.relation}</span>
           <h2>{c.name}</h2>
           {c.aka && <span className="aka">{c.aka}</span>}
-          {(rel || isMe) && <span className="you-chip">{isMe ? "This is you" : `Your ${rel}`}</span>}
+          {(rel || isMe) && <span className="you-chip">{isMe ? "This is you" : rel!.charAt(0).toUpperCase() + rel!.slice(1)}</span>}
         </div>
       </div>
       {(c.born || c.died || c.came || c.line || c.status) && <dl className="vitals">

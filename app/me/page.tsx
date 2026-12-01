@@ -8,7 +8,7 @@ export default function MePage() {
   return (
     <div className="wrap narrow">
       <h1 className="page-title">Who are you?</h1>
-      <p className="lede">Pick yourself, so anything you share is credited to you. This is remembered on this phone or computer only.</p>
+      <p className="lede">Pick yourself so the tree can show how you&apos;re related to everyone, and anything you share is credited to you. You&apos;ll only do this once on this phone or computer.</p>
       <WhoPicker options={identities} goBack />
     </div>
   );

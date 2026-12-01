@@ -9,7 +9,7 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Enter the family code first." }, { status: 401 });
   const url = request.nextUrl.clone();
   url.pathname = "/welcome";
-  url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
+  url.search = pathname === "/" && !search ? "" : `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(url);
 }
 

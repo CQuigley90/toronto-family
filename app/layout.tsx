@@ -8,7 +8,7 @@ import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Star } from "@/components/Star";
-import { Hello } from "@/components/Who";
+import { Hello, RequireMe } from "@/components/Who";
 import { Chrome, HeaderHeight } from "@/components/Chrome";
 import { RouteMemory } from "@/components/BackLink";
 
@@ -39,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <HeaderHeight />
         <RouteMemory />
+        <RequireMe />
         </Chrome>
         <main>{children}</main>
         <Chrome hideOn={["/welcome", "/"]}>

@@ -44,8 +44,9 @@ export function WhoPicker({ options, onDone, goBack }: { options: Identity[]; on
     save(m); onDone?.(m);
     if (!goBack) return;
     // Straight back to where they came from; on the tree, land on yourself.
-    let to = "/";
-    try { to = sessionStorage.getItem("tf_back") || "/"; } catch { /* ignore */ }
+    let to = "/", next: string | null = null;
+    try { next = sessionStorage.getItem("tf_next"); sessionStorage.removeItem("tf_next"); to = sessionStorage.getItem("tf_back") || "/"; } catch { /* ignore */ }
+    if (next) { router.push(next); return; }
     if (to.split("?")[0] === "/") {
       try { sessionStorage.removeItem("tf_view"); } catch { /* ignore */ }
       to = m.personId ? `/?p=${m.personId}` : "/";
@@ -110,4 +111,17 @@ export function Welcome() {
       <span className="row"><Link className="btn" href="/me" onClick={dismiss}>Choose who I am</Link><button className="link-btn" onClick={dismiss}>Not now</button></span>
     </div>
   );
+}
+
+/** Everyone says who they are first, so whatever they share is credited and the tree can show how they're related. */
+export function RequireMe() {
+  const { me, ready } = useMe();
+  const path = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    if (!ready || me || path.startsWith("/me") || path.startsWith("/welcome") || path.startsWith("/admin") || path.startsWith("/review")) return;
+    try { sessionStorage.setItem("tf_next", path + window.location.search); } catch { /* ignore */ }
+    router.replace("/me");
+  }, [ready, me, path, router]);
+  return null;
 }

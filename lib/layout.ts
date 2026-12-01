@@ -91,7 +91,12 @@ export function treeLayout(portraits: Record<string, string> = {}): TreeLayout {
     if (n.ghost) return { id: n.id, x: X(n.level), y: Y(n.y), name: n.ghost, sub: "", title: n.ghost, ghost: n.ghost };
     const p = by[n.id] as Person;
     const k = kin[n.id];
-    if (spouseRec[n.id]) return { id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub: relation(p.id), title: relation(p.id), inlaw: true };
+    if (spouseRec[n.id]) {
+      // Show a married-in maiden name on the tile: "Ryan's wife · born Loggins".
+      const maiden = p.aka?.match(/^born \S+ (.+)$/)?.[1];
+      const sub = maiden ? `${relation(p.id)} · born ${maiden}` : relation(p.id);
+      return { id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub, title: relation(p.id), inlaw: true };
+    }
     const yrs = k ? [years(p), k.step ? relation(p.id) : ""].filter(Boolean).join(" · ") : years(p);
     return {
       id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub: yrs, title: relation(p.id),

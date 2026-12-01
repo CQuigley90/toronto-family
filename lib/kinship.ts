@@ -78,6 +78,8 @@ export function relationTo(g: Graph, me: string, them: string): string | null {
   if (theirSpouse && !g.p[them].some(Boolean)) {
     const r = blood(g, me, theirSpouse);
     if (r === "son" || r === "daughter" || r === "child") return `your ${pick(g.s[them], "son-in-law", "daughter-in-law", "child-in-law")}`;
+    // My mother's husband who isn't my father is my stepfather (and the same the other way).
+    if (r && /^(mother|father|parent)$/.test(r) && !g.p[me].includes(them)) return `your ${pick(g.s[them], "stepfather", "stepmother", "stepparent")}`;
     if (r && /^(half-)?(brother|sister|sibling)$/.test(r)) return `your ${pick(g.s[them], "brother-in-law", "sister-in-law", "sibling-in-law")}`;
     // An aunt's husband is an uncle, a nephew's wife a niece, and so on.
     if (r && /(aunt|uncle|nephew|niece)/.test(r)) return `your ${r.replace(/aunt or uncle|uncle|aunt/, pick(g.s[them], "uncle", "aunt", "aunt or uncle")).replace(/nephew or niece|nephew|niece/, pick(g.s[them], "nephew", "niece", "nephew or niece"))}`;
