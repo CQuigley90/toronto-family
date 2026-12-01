@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <footer className="foot">
           <div className="wrap">
-            <span>Made for the family, Christmas 2026.</span>
+            <span>Made for the family, Christmas 2026. <Link href="/about">About this app and the family star</Link></span>
             <span>Every person and fact is marked with how sure we are. <Link href="/research#key">What the colors mean</Link></span>
           </div>
         </footer>
