@@ -63,12 +63,12 @@ export const KIN: Kin[] = [
 export const kin: Record<string, Kin> = Object.fromEntries(KIN.map((k) => [k.id, k]));
 
 /** Husbands and wives who married into the family. */
-type Spouse = { id: string; name: string; sex: "m" | "f"; of: string };
+type Spouse = { id: string; name: string; aka?: string; sex: "m" | "f"; of: string };
 export const SPOUSES: Spouse[] = [
   { id: "joseph-ricciardi", name: "Joseph Ricciardi", sex: "m", of: "robin" },
   { id: "mike-mcbride", name: "Mike McBride", sex: "m", of: "renay" },
   { id: "joe-marra", name: "Joe Marra", sex: "m", of: "romy" },
-  { id: "brooke", name: "Brooke", sex: "f", of: "ryan" },
+  { id: "brooke", name: "Brooke Toronto", aka: "born Brooke Loggins", sex: "f", of: "ryan" },
   { id: "nikki", name: "Nikki", sex: "f", of: "brennan" },
   { id: "bucky-oconnell", name: "Bucky O'Connell", sex: "m", of: "christina" },
 ];
@@ -93,7 +93,7 @@ const KIN_PEOPLE: Person[] = [
     bio.forEach((id) => { if (sexOf(id) === "m") p.father = id; else p.mother = id; });
     return p;
   }),
-  ...SPOUSES.map((x): Person => ({ id: x.id, name: x.name, status: "family", facts: [] })),
+  ...SPOUSES.map((x): Person => ({ id: x.id, name: x.name, aka: x.aka, status: "family", facts: [] })),
 ];
 
 const all = [...PEOPLE.map((p) => ({ ...p, ...(OVERRIDES[p.id] ?? {}) })), ...KIN_PEOPLE];
@@ -137,7 +137,7 @@ export const years = (p: Person) => {
   return b ? `${start}–${b}` : p.died ? `${start}–?` : isLiving(p) ? `b. ${start}` : start;
 };
 
-const great = (d: number) => (d === 2 ? "grand" : d === 3 ? "great-grand" : d === 4 ? "great-great-grand" : `${d - 2 === 3 ? "3rd" : `${d - 2}th`} great-grand`);
+const great = (d: number) => (d === 2 ? "grand" : d === 3 ? "great-grand" : `${d - 2 === 2 ? "2nd" : d - 2 === 3 ? "3rd" : `${d - 2}th`} great-grand`);
 /** "Raymond's great-grandfather", "Raymond and Rose Marie's daughter". */
 export function relation(id: string) {
   const r = rel[id];
@@ -258,3 +258,18 @@ export const identities: Identity[] = [
     return k.spouse ? [me, { key: k.spouse, personId: k.spouse, name: by[k.spouse].name, relation: relation(k.spouse) }] : [me];
   }),
 ];
+
+/* ---------- A compact family graph for the browser (who's who to whom) ---------- */
+
+export type Graph = { p: Record<string, [string?, string?]>; s: Record<string, "m" | "f" | undefined>; sp: Record<string, string>; n: Record<string, string>; step: Record<string, string>; op: Record<string, string> };
+export function familyGraph(): Graph {
+  const g: Graph = { p: {}, s: {}, sp: { raymond: "rosemarie", rosemarie: "raymond" }, n: {}, step: {}, op: {} };
+  for (const p of people) {
+    g.p[p.id] = [p.father && by[p.father] ? p.father : undefined, p.mother && by[p.mother] ? p.mother : undefined];
+    g.s[p.id] = kin[p.id]?.sex ?? spouseRec[p.id]?.sex ?? (rel[p.id] && rel[p.id].side !== "down" ? (rel[p.id].male ? "m" : "f") : undefined);
+    g.n[p.id] = p.name;
+  }
+  for (const x of SPOUSES) { g.sp[x.id] = x.of; g.sp[x.of] = x.id; }
+  for (const k of KIN) { if (k.step) g.step[k.id] = k.parent; if (k.otherParent) g.op[k.id] = k.otherParent; }
+  return g;
+}

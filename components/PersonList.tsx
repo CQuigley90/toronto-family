@@ -5,7 +5,7 @@ export function PersonList({ list, sub }: { list: Person[]; sub?: (p: Person) =>
   return (
     <ul className="plist">
       {list.map((p) => (
-        <li key={p.id} className={`st-${p.status}`}>
+        <li key={p.id} className={`st-${p.status}`} data-search={`${p.name} ${p.aka ?? ""} ${sub ? sub(p) : relation(p.id)}`.toLowerCase()}>
           <Link href={`/people/${p.id}`}>
             <strong>{p.name}</strong>
             <span className="y">{years(p)}</span>

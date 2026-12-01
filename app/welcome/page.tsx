@@ -22,6 +22,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <Star size={96} />
       <h1>The Toronto Family</h1>
       <p className="lede">Raymond and Rose Marie Toronto&apos;s family tree, stories and memories.</p>
+      <p className="gift">A gift for the family, Christmas 2026</p>
       <form action={enter} className="gate-form">
         <input type="hidden" name="next" value={next ?? "/"} />
         <label className="lab">Family code<input className="field" name="code" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus /></label>

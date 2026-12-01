@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PersonList } from "@/components/PersonList";
+import { Filter } from "@/components/Filter";
 import { Legend } from "@/components/Legend";
 import { people, sideOf, generation, by, KIN } from "@/lib/data";
 
@@ -15,29 +16,31 @@ export default function People() {
   return (
     <div className="wrap">
       <h1 className="page-title">Everyone in the tree</h1>
-      <p className="lede">Closest generations first. The colored mark beside each name shows how sure we are.</p>
-      <Legend />
+      <p className="lede">Everyone in the tree, closest generations first. The colored mark beside each name shows how sure we are.</p>
+      <div className="row spread"><Filter target="#everyone" placeholder="Find someone by name" /><Legend /></div>
+      <div id="everyone">
       <div className="side-cols">
-        <section>
+        <section data-group>
           <h2>Raymond&apos;s family</h2>
           <PersonList list={[by.raymond, ...side("raymond")]} />
         </section>
-        <section>
+        <section data-group>
           <h2>Rose Marie&apos;s family</h2>
           <PersonList list={[by.rosemarie, ...side("rosemarie")]} />
         </section>
       </div>
-      <section className="section">
+      <section className="section" data-group>
         <h2>Their children and grandchildren</h2>
         <div className="side-cols">
           {families.map((f) => (
-            <section key={f.head.id}>
+            <section key={f.head.id} data-group>
               <h2>{f.head.name.split(" ")[0]}&apos;s family</h2>
               <PersonList list={[f.head, ...f.rest]} />
             </section>
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }

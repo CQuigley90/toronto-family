@@ -19,3 +19,13 @@ Living people are shown with their birth year only, and the site asks search eng
   approval on `/review` (password in the `ADMIN_PASSWORD` environment variable). Approved memories show on the
   pages of the people they're about and on `/memories`.
 - To try sharing locally without the cloud store, run with `TF_LOCAL_STORE=/some/folder`.
+
+## What visitors can do
+
+- Tree: drag, pinch or zoom; "Find someone"; "Find me" and "you" highlighting once they've picked themselves;
+  each person's newest photo on their tile.
+- Every person's page: how they're related to the visitor ("your 2nd great-grandfather"), parents, spouse and
+  children as tiles, photos, what we know, memories and details from the family, records.
+- Add a photo (`/photo`), add details (`/add`), share a memory (`/share`); photos are shrunk on the phone before upload.
+- Timeline, Coming to America (with a map drawn from `world-atlas` coastlines), Stories (with "Read it to me"),
+  Family lines, Still looking, About.

@@ -10,12 +10,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
  */
 
 export type From = { personId?: string; name: string; relation?: string };
-export type Media = { pathname: string; kind: "audio" | "image" | "file"; contentType: string; name?: string };
+export type Media = { pathname: string; kind: "audio" | "image" | "file"; contentType: string; name?: string; thumb?: boolean };
 export type Memory = {
   id: string; createdAt: string; status: "pending" | "approved" | "rejected";
   from: From; about: string[]; title?: string; text: string; media: Media[];
   /** A memory (a story) or a detail (a fact or correction to add to the tree). */
-  kind?: "memory" | "detail";
+  kind?: "memory" | "detail" | "photo";
   reviewedAt?: string; editedAt?: string;
   /** Hash of the key kept on the sharer's device, which lets them edit or delete it later. */
   editKeyHash?: string;
@@ -75,7 +75,7 @@ export async function allMemories(): Promise<Memory[]> {
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function approvedMemories(about?: string, kind?: "memory" | "detail") {
+export async function approvedMemories(about?: string, kind?: "memory" | "detail" | "photo") {
   const all = await allMemories().catch(() => []);
   return all.filter((m) => m.status === "approved" && (!about || m.about.includes(about)) && (!kind || (m.kind ?? "memory") === kind));
 }
@@ -88,3 +88,14 @@ export async function deleteMemory(id: string) {
 }
 
 export const mediaUrl = (pathname: string) => `/api/media?p=${encodeURIComponent(pathname)}`;
+
+/** Each person's newest photo (its small copy), for tiles and page headers. */
+export async function portraits(): Promise<Record<string, string>> {
+  const photos = (await approvedMemories(undefined, "photo")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const out: Record<string, string> = {};
+  for (const m of photos) {
+    const img = m.media.find((x) => x.thumb) ?? m.media.find((x) => x.kind === "image");
+    if (img && m.about[0] && !out[m.about[0]]) out[m.about[0]] = mediaUrl(img.pathname);
+  }
+  return out;
+}

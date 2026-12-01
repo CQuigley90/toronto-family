@@ -12,11 +12,20 @@ export async function GET(request: Request) {
     const m = await getMemory(id);
     if (!m || m.status !== "approved" || !m.media.some((x) => x.pathname === p)) return new Response("Not found", { status: 404 });
   }
-  const r = await get(p, { access: "private" }).catch(() => null);
-  if (!r) return new Response("Not found", { status: 404 });
-  // Safari plays audio only when the server answers byte-range requests, so buffer and slice.
-  const buf = new Uint8Array(await new Response(r.stream).arrayBuffer());
-  const type = r.blob.contentType ?? "application/octet-stream";
+  let buf: Uint8Array<ArrayBuffer>, type: string;
+  if (!process.env.BLOB_READ_WRITE_TOKEN && process.env.TF_LOCAL_STORE) {
+    // Trying the app locally: files sit in the local folder.
+    const fs = await import("node:fs/promises");
+    const data = await fs.readFile(`${process.env.TF_LOCAL_STORE}/${p}`).catch(() => null);
+    if (!data) return new Response("Not found", { status: 404 });
+    buf = new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer); type = p.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream";
+  } else {
+    const r = await get(p, { access: "private" }).catch(() => null);
+    if (!r) return new Response("Not found", { status: 404 });
+    // Safari plays audio only when the server answers byte-range requests, so buffer and slice.
+    buf = new Uint8Array(await new Response(r.stream).arrayBuffer());
+    type = r.blob.contentType ?? "application/octet-stream";
+  }
   const cache = admin ? "private, no-store" : "public, max-age=3600";
   const range = request.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
   if (range) {

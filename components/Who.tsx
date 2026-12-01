@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { Identity } from "@/lib/data";
 
 /* Who is using the app on this phone or computer, so anything they share is credited to them. */
@@ -67,25 +68,32 @@ export function WhoPicker({ options, onDone }: { options: Identity[]; onDone?: (
   );
 }
 
-/** "Hi, Ashlynn" in the header, or a one-time welcome asking who they are. */
+/** "Hi, Ashlynn" in the header, or "Who are you?". */
 export function Hello() {
   const { me, ready } = useMe();
-  const [welcome, setWelcome] = useState(false);
+  if (!ready) return <span className="hello" />;
+  return (
+    <span className="hello">
+      {me ? <Link href="/me" title="Change who you are">Hi, {me.name.split(" ")[0]}</Link> : <Link href="/me">Who are you?</Link>}
+    </span>
+  );
+}
+
+/** A one-time welcome on the home page asking who they are. */
+export function Welcome() {
+  const { me, ready } = useMe();
+  const path = usePathname();
+  const [show, setShow] = useState(false);
   useEffect(() => {
     if (!ready || me) return;
-    try { if (!localStorage.getItem(SEEN)) setWelcome(true); } catch { /* ignore */ }
+    try { if (!localStorage.getItem(SEEN)) setShow(true); } catch { /* ignore */ }
   }, [ready, me]);
-  const dismiss = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* ignore */ } setWelcome(false); };
-  if (!ready) return null;
+  const dismiss = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* ignore */ } setShow(false); };
+  if (!show || me || path !== "/") return null;
   return (
-    <>
-      <span className="hello">{me ? <>Hi, {me.name.split(" ")[0]} <Link href="/me">Not you?</Link></> : <Link href="/me">Who are you?</Link>}</span>
-      {welcome && !me && (
-        <div className="welcome" role="region" aria-label="Welcome">
-          <p><strong>Welcome to the family tree.</strong> Tell us who you are, so anything you share is credited to you.</p>
-          <span><Link className="btn" href="/me" onClick={dismiss}>Choose who I am</Link><button className="link-btn" onClick={dismiss}>Not now</button></span>
-        </div>
-      )}
-    </>
+    <div className="welcome" role="region" aria-label="Welcome">
+      <p><strong>Welcome!</strong> Tell us who you are and the tree will show how you&apos;re related to everyone in it.</p>
+      <span className="row"><Link className="btn" href="/me" onClick={dismiss}>Choose who I am</Link><button className="link-btn" onClick={dismiss}>Not now</button></span>
+    </div>
   );
 }

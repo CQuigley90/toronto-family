@@ -14,11 +14,26 @@ type Rec = { stop: () => void };
 type SR = { continuous: boolean; interimResults: boolean; lang: string; start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 const speechApi = () => (typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition ?? null));
 
+/** Shrink a photo before upload (phones take huge ones): longest side `max`, or a centred square when `square`. */
+async function shrink(file: File, max: number, square = false): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const side = Math.min(bmp.width, bmp.height);
+    const [sw, sh] = square ? [side, side] : [bmp.width, bmp.height];
+    const sx = square ? (bmp.width - side) / 2 : 0, sy = square ? (bmp.height - side) / 2 : 0;
+    const scale = Math.min(1, max / Math.max(sw, sh));
+    const c = document.createElement("canvas");
+    c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+    c.getContext("2d")!.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
+  } catch { return file; }
+}
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const safe = (n: string) => n.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "file";
 
-export function ShareForm({ people, identities, kind = "memory", initialAbout = [] }: { people: PersonOpt[]; identities: Identity[]; kind?: "memory" | "detail"; initialAbout?: string[] }) {
-  const detail = kind === "detail";
+export function ShareForm({ people, identities, kind = "memory", initialAbout = [] }: { people: PersonOpt[]; identities: Identity[]; kind?: "memory" | "detail" | "photo"; initialAbout?: string[] }) {
+  const detail = kind === "detail", photo = kind === "photo";
   const { me, ready } = useMe();
   const [id] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : ""));
   const [about, setAbout] = useState<string[]>(initialAbout);
@@ -27,6 +42,8 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
   const [text, setText] = useState("");
   const [clips, setClips] = useState<Clip[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const previews = useMemo(() => files.map((f) => (f.type.startsWith("image/") ? URL.createObjectURL(f) : "")), [files]);
+  useEffect(() => () => previews.forEach((u) => u && URL.revokeObjectURL(u)), [previews]);
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
   const [live, setLive] = useState("");
@@ -103,10 +120,12 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
 
   async function send() {
     if (!me || !id) return;
+    if (photo && !files.some((f) => f.type.startsWith("image/"))) { setMsg("Choose a photo first."); return; }
+    if (photo && !about.length) { setMsg("Pick who is in the photo."); return; }
     if (!text.trim() && !clips.length && !files.length) { setMsg(detail ? "Write or record what you know before adding it." : "Add a recording, some writing or a photo before sharing."); return; }
     setState("sending"); setMsg("");
     try {
-      const media: { pathname: string; contentType: string; name?: string }[] = [];
+      const media: { pathname: string; contentType: string; name?: string; thumb?: boolean }[] = [];
       let n = 0;
       for (const c of clips) {
         n++;
@@ -116,8 +135,20 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
       }
       for (const f of files) {
         n++;
-        const r = await upload(`media/${id}/${n}-${safe(f.name)}`, f, { access: "private", handleUploadUrl: "/api/upload", contentType: f.type || undefined });
-        media.push({ pathname: r.pathname, contentType: f.type || "application/octet-stream", name: f.name });
+        if (f.type.startsWith("image/")) {
+          const base = safe(f.name.replace(/\.[^.]+$/, ""));
+          const big = await shrink(f, 2000);
+          const r = await upload(`media/${id}/${n}-${base}.jpg`, big, { access: "private", handleUploadUrl: "/api/upload", contentType: "image/jpeg" });
+          media.push({ pathname: r.pathname, contentType: "image/jpeg", name: f.name });
+          if (photo) {
+            const small = await shrink(f, 240, true);
+            const t = await upload(`media/${id}/${n}-${base}-small.jpg`, small, { access: "private", handleUploadUrl: "/api/upload", contentType: "image/jpeg" });
+            media.push({ pathname: t.pathname, contentType: "image/jpeg", name: f.name, thumb: true } as never);
+          }
+        } else {
+          const r = await upload(`media/${id}/${n}-${safe(f.name)}`, f, { access: "private", handleUploadUrl: "/api/upload", contentType: f.type || undefined });
+          media.push({ pathname: r.pathname, contentType: f.type || "application/octet-stream", name: f.name });
+        }
       }
       const res = await fetch("/api/memories", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -148,10 +179,10 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
     return (
       <section className="share-done">
         <h2>Thank you, {me.name.split(" ")[0]}.</h2>
-        <p>{detail ? "What you added" : "Your memory"} is now in the family app{posted?.about.length ? <>, on {posted.about.map((a, i) => <span key={a}>{i > 0 && (i === posted.about.length - 1 ? " and " : ", ")}{byId[a]?.name.split(" ")[0]}&apos;s</span>)} page</> : null}. You can edit or delete it later from this device.</p>
+        <p>{photo ? "Your photo" : detail ? "What you added" : "Your memory"} is now in the family app{posted?.about.length ? <>, on {posted.about.map((a, i) => <span key={a}>{i > 0 && (i === posted.about.length - 1 ? " and " : ", ")}{byId[a]?.name.split(" ")[0]}&apos;s</span>)} page</> : null}. You can edit or delete it later from this device.</p>
         <p className="row">
           <Link href={posted?.about[0] ? `/people/${posted.about[0]}#m-${posted.id}` : `/memories#m-${posted?.id}`} className="btn">See it</Link>
-          <a href={detail ? "/add" : "/share"} className="link-btn">{detail ? "Add something else" : "Share another memory"}</a>
+          <a href={photo ? "/photo" : detail ? "/add" : "/share"} className="link-btn">{photo ? "Add another photo" : detail ? "Add something else" : "Share another memory"}</a>
         </p>
       </section>
     );
@@ -161,9 +192,27 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
     <form className="share" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <p className="share-from">Sharing as <strong>{me.name}</strong>{me.relation ? `, ${me.relation}` : ""}. <Link href="/me">Not you?</Link></p>
 
+{photo && <>
       <fieldset>
-        <legend>{detail ? "Who is it about?" : "Who is it about?"}</legend>
-        <p className="hint">{detail ? "Pick the person, or yourself. Leave it empty if it's about the family in general." : "Optional. Add anyone in the tree your memory is about."}</p>
+        <legend>{photo ? "Choose the photo" : "Photos or papers"}</legend>
+        <p className="hint">{photo ? "An old snapshot, a wedding picture, a portrait. It becomes their picture on the tree; add as many as you like over time." : detail ? "Optional. A photo of a certificate, an obituary, a family Bible page or anything that backs it up." : "Optional. Old photos, letters, certificates, a page from a family Bible."}</p>
+        <label className="file-pick">
+          <input type="file" accept={photo ? "image/*" : "image/*,application/pdf"} multiple={!photo} onChange={(e) => { const add = Array.from(e.target.files ?? []); setFiles((f) => (photo ? add.slice(0, 1) : [...f, ...add].slice(0, 10))); e.target.value = ""; }} />
+          <span className="btn ghost">{files.length && photo ? "Choose a different photo" : photo ? "Choose a photo" : "Add photos or papers"}</span>
+        </label>
+        {files.length > 0 && (
+          <ul className="thumbs">{files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              {f.type.startsWith("image/") ? <img src={previews[i]} alt="" /> : <span className="doc">{f.name}</span>}
+              <button type="button" className="link-btn" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>Remove</button>
+            </li>
+          ))}</ul>
+        )}
+      </fieldset>
+</>}
+      <fieldset>
+        <legend>{photo ? "Who is in it?" : "Who is it about?"}</legend>
+        <p className="hint">{photo ? "Pick everyone in the photo. The first person you pick gets it as their picture on the tree." : detail ? "Pick the person, or yourself. Leave it empty if it's about the family in general." : "Optional. Add anyone in the tree your memory is about."}</p>
         {me.personId && !about.includes(me.personId) && <button type="button" className="link-btn" onClick={() => setAbout((x) => [...x, me.personId!])}>It&apos;s about me</button>}
         {about.length > 0 && (
           <ul className="chips">{about.map((a) => <li key={a}>{byId[a]?.name}<button type="button" onClick={() => setAbout((x) => x.filter((y) => y !== a))} aria-label={`Remove ${byId[a]?.name}`}>×</button></li>)}</ul>
@@ -174,7 +223,7 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
         </div>
       </fieldset>
 
-      <fieldset>
+      {!photo && <fieldset>
         <legend>{detail ? "Say it out loud" : "Tell it out loud"}</legend>
         <p className="hint">{canTranscribe ? "Tap record and talk. Your words are written out below as you speak, and the recording is kept too." : "Tap record and talk. The recording is kept so Collin can write it out."}</p>
         {!recording ? (
@@ -188,26 +237,37 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
             <li key={c.url}><audio controls src={c.url} preload="metadata" /><span>{fmt(c.seconds)}</span><button type="button" className="link-btn" onClick={() => setClips((x) => x.filter((_, j) => j !== i))}>Remove</button></li>
           ))}</ul>
         )}
-      </fieldset>
+      </fieldset>}
 
       <fieldset>
-        <legend>Or write it</legend>
-        {!detail && <label className="lab"><span>A title <span className="hint">(optional)</span></span><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Sunday dinners in Garfield" maxLength={160} /></label>}
-        <label className="lab">{detail ? "What should we add or correct?" : "Your memory"}<textarea className="field" value={text} onChange={(e) => setText(e.target.value)} rows={detail ? 6 : 9} placeholder={detail ? "Birthdays, where someone was born or lived, who they married, their children, their work, a name spelled wrong, a date that's off. Say how you know, if you can." : "Names, places and years help, but anything you remember is welcome."} /></label>
+        <legend>{photo ? "Say something about it" : "Or write it"}</legend>
+        {!detail && !photo && <label className="lab"><span>A title <span className="hint">(optional)</span></span><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Sunday dinners in Garfield" maxLength={160} /></label>}
+        <label className="lab">{photo ? <span>Caption <span className="hint">(optional)</span></span> : detail ? "What should we add or correct?" : "Your memory"}<textarea className="field" value={text} onChange={(e) => setText(e.target.value)} rows={photo ? 3 : detail ? 6 : 9} placeholder={photo ? "Who, where and when, if you know. For example: Raymond and Rose Marie on their wedding day, 1960s." : detail ? "Birthdays, where someone was born or lived, who they married, their children, their work, a name spelled wrong, a date that's off. Say how you know, if you can." : "Names, places and years help, but anything you remember is welcome."} /></label>
         {text && clips.length > 0 && <p className="hint">Check the written-out words above and fix anything the phone heard wrong.</p>}
       </fieldset>
 
+{!photo && <>
       <fieldset>
-        <legend>Photos or papers</legend>
-        <p className="hint">{detail ? "Optional. A photo of a certificate, an obituary, a family Bible page or anything that backs it up." : "Optional. Old photos, letters, certificates, a page from a family Bible."}</p>
-        <input type="file" accept="image/*,application/pdf" multiple onChange={(e) => setFiles((f) => [...f, ...Array.from(e.target.files ?? [])].slice(0, 10))} />
-        {files.length > 0 && <ul className="files">{files.map((f, i) => <li key={`${f.name}-${i}`}>{f.name}<button type="button" className="link-btn" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>Remove</button></li>)}</ul>}
+        <legend>{photo ? "Choose the photo" : "Photos or papers"}</legend>
+        <p className="hint">{photo ? "An old snapshot, a wedding picture, a portrait. It becomes their picture on the tree; add as many as you like over time." : detail ? "Optional. A photo of a certificate, an obituary, a family Bible page or anything that backs it up." : "Optional. Old photos, letters, certificates, a page from a family Bible."}</p>
+        <label className="file-pick">
+          <input type="file" accept={photo ? "image/*" : "image/*,application/pdf"} multiple={!photo} onChange={(e) => { const add = Array.from(e.target.files ?? []); setFiles((f) => (photo ? add.slice(0, 1) : [...f, ...add].slice(0, 10))); e.target.value = ""; }} />
+          <span className="btn ghost">{files.length && photo ? "Choose a different photo" : photo ? "Choose a photo" : "Add photos or papers"}</span>
+        </label>
+        {files.length > 0 && (
+          <ul className="thumbs">{files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              {f.type.startsWith("image/") ? <img src={previews[i]} alt="" /> : <span className="doc">{f.name}</span>}
+              <button type="button" className="link-btn" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}>Remove</button>
+            </li>
+          ))}</ul>
+        )}
       </fieldset>
-
+</>}
       <input ref={honey} name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
       {msg && <p className="error" role="alert">{msg}</p>}
-      <button className="btn big" type="submit" disabled={busy || recording}>{busy ? "Sharing…" : detail ? "Add it" : "Share it"}</button>
-      <p className="hint">{detail ? "It shows on that person's page right away, credited to you, and Collin adds it to the family research." : "It appears in the app right away for the family to see."} You can edit or delete it later from this device.</p>
+      <button className="btn big" type="submit" disabled={busy || recording}>{busy ? "Sharing…" : photo ? "Add the photo" : detail ? "Add it" : "Share it"}</button>
+      <p className="hint">{photo ? "It shows on the tree and on their page right away, credited to you." : detail ? "It shows on that person's page right away, credited to you, and Collin adds it to the family research." : "It appears in the app right away for the family to see."} You can edit or delete it later from this device.</p>
     </form>
   );
 }

@@ -24,16 +24,17 @@ export async function POST(request: Request) {
     if (!pathname.startsWith(`media/${id}/`)) return [];
     const contentType = clean(m.contentType, 100);
     const kind = contentType.startsWith("image/") ? "image" : contentType.startsWith("audio/") || contentType.startsWith("video/") ? "audio" : "file";
-    return [{ pathname, contentType, kind, name: clean(m.name, 120) || undefined } as Media];
+    return [{ pathname, contentType, kind, name: clean(m.name, 120) || undefined, thumb: m.thumb === true || undefined } as Media];
   });
   if (!text && !media.length) return NextResponse.json({ error: "Add a recording, some writing or a photo before sharing." }, { status: 400 });
+  if (b.kind === "photo" && !media.some((x) => x.kind === "image")) return NextResponse.json({ error: "Choose a photo first." }, { status: 400 });
 
   const m: Memory = {
     id, createdAt: new Date().toISOString(), status: "approved",
     from: { personId: personId && by[personId] ? personId : undefined, name, relation: clean(b.from?.relation, 160) || undefined },
     about: (Array.isArray(b.about) ? b.about : []).map((x: unknown) => clean(x, 40)).filter((x: string) => by[x]).slice(0, 20),
     title: clean(b.title, 160) || undefined, text, media,
-    kind: b.kind === "detail" ? "detail" : "memory",
+    kind: b.kind === "detail" ? "detail" : b.kind === "photo" ? "photo" : "memory",
   };
   const editKey = newEditKey();
   m.editKeyHash = hashKey(editKey);

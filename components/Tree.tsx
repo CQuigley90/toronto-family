@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TreeLayout } from "@/lib/layout";
+import type { Graph } from "@/lib/data";
+import { myLine, relationTo } from "@/lib/kinship";
+import { useMe } from "./Who";
 import { Star } from "./Star";
 
 const BOX_W = 204, BOX_H = 56;
@@ -9,18 +12,24 @@ const MIN = 0.3, MAX = 1.5;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
 
 /*
- * The tree: drag (or swipe) to move around, pinch or use + and − to zoom, and jump back to
- * Raymond and Rose Marie or see the whole tree at once.
+ * The tree: drag (or swipe) to move around, pinch or use + and − to zoom, find anyone by name,
+ * and jump back to Raymond and Rose Marie, to yourself, or out to the whole tree.
+ * Whoever has picked themselves sees their tile marked "You" and their own line lit up.
  */
-export function Tree({ t }: { t: TreeLayout }) {
+export function Tree({ t, g }: { t: TreeLayout; g: Graph }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [z, setZ] = useState(1);
   const zRef = useRef(1);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean; id: number } | null>(null);
   const pinch = useRef<{ d: number; z: number } | null>(null);
   const [grabbing, setGrabbing] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [findOpen, setFindOpen] = useState(false);
+  const { me } = useMe();
+  const myId = me?.personId && g.p[me.personId] ? me.personId : null;
+  const line = useMemo(() => (myId ? myLine(g, myId) : new Set<string>()), [g, myId]);
 
-  /** Zoom to z2, keeping the point at (cx, cy) on screen (relative to the scroller) where it is. */
   const zoomTo = useCallback((z2: number, cx?: number, cy?: number) => {
     const el = scroller.current;
     if (!el) return;
@@ -31,18 +40,27 @@ export function Tree({ t }: { t: TreeLayout }) {
     requestAnimationFrame(() => { el.scrollLeft = contentX * nz - px; el.scrollTop = contentY * nz - py; });
   }, []);
 
-  /** Bring Raymond and Rose Marie into view. */
-  const center = useCallback((nz?: number) => {
+  /** Scroll so a point of the tree (in tree units) sits in the middle. */
+  const lookAt = useCallback((x: number, y: number, nz?: number, smooth = false) => {
     const el = scroller.current;
     if (!el) return;
     const zz = nz ?? zRef.current;
     zRef.current = zz; setZ(zz);
+    requestAnimationFrame(() => el.scrollTo({ left: Math.max(0, x * zz - el.clientWidth / 2), top: Math.max(0, y * zz - el.clientHeight / 2), behavior: smooth ? "smooth" : "auto" }));
+  }, []);
+
+  const center = useCallback((nz?: number, smooth = false) => {
     const ray = t.boxes.find((b) => b.id === "raymond");
-    requestAnimationFrame(() => {
-      el.scrollLeft = Math.max(0, ((ray?.x ?? t.medallion.x) + BOX_W / 2) * zz - el.clientWidth / 2);
-      el.scrollTop = Math.max(0, t.medallion.y * zz - el.clientHeight / 2);
-    });
-  }, [t]);
+    lookAt((ray?.x ?? t.medallion.x) + BOX_W / 2, t.medallion.y, nz, smooth);
+  }, [t, lookAt]);
+
+  const goTo = useCallback((id: string) => {
+    const b = t.boxes.find((x) => x.id === id);
+    if (!b) return;
+    lookAt(b.x + BOX_W / 2, b.y + BOX_H / 2, Math.max(zRef.current, 0.8), true);
+    setFlash(id);
+    setTimeout(() => setFlash(null), 2400);
+  }, [t, lookAt]);
 
   const fit = useCallback(() => {
     const el = scroller.current;
@@ -54,7 +72,6 @@ export function Tree({ t }: { t: TreeLayout }) {
 
   useEffect(() => { center(window.innerWidth < 700 ? 0.6 : 0.85); }, [center]);
 
-  // Trackpad pinch (ctrl + wheel) zooms; plain wheel scrolls as usual. Two fingers pinch on phones.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -81,7 +98,6 @@ export function Tree({ t }: { t: TreeLayout }) {
     return () => { el.removeEventListener("wheel", onWheel); el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); };
   }, [zoomTo]);
 
-  // Drag with a mouse to move around (fingers already move it natively).
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
     const el = scroller.current!;
@@ -95,20 +111,44 @@ export function Tree({ t }: { t: TreeLayout }) {
     if (d.moved) { scroller.current!.scrollLeft = d.left - dx; scroller.current!.scrollTop = d.top - dy; }
   };
   const endDrag = () => { setGrabbing(false); if (!drag.current?.moved) drag.current = null; else setTimeout(() => { drag.current = null; }, 0); };
-  // A drag that ends on a tile shouldn't open it.
   const onClickCapture = (e: React.MouseEvent) => { if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); drag.current = null; } };
+
+  const coupleX = useMemo(() => t.boxes.find((b) => b.id === "raymond")?.x ?? 0, [t]);
+  const hits = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (s.length < 2) return [];
+    return t.boxes.filter((b) => !b.ghost && b.name.toLowerCase().includes(s)).slice(0, 8);
+  }, [q, t]);
 
   return (
     <div className="tree">
       <div className="tree-tools" role="group" aria-label="Move around the tree">
-        <span className="tree-hint">Drag to move around. Pinch, or use − and +, to zoom.</span>
-        <button onClick={() => center()} className="tool-text">Raymond &amp; Rose Marie</button>
-        <button onClick={fit} className="tool-text">Whole tree</button>
-        <button onClick={() => zoomTo(zRef.current / 1.25)} disabled={z <= MIN + 0.001} aria-label="Zoom out">−</button>
-        <button onClick={() => zoomTo(zRef.current * 1.25)} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
+        <div className="find">
+          <input
+            className="find-input" value={q} placeholder="Find someone" aria-label="Find someone in the tree"
+            onChange={(e) => { setQ(e.target.value); setFindOpen(true); }} onFocus={() => setFindOpen(true)}
+            onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { goTo(hits[0].id); setQ(""); setFindOpen(false); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") setFindOpen(false); }}
+          />
+          {findOpen && hits.length > 0 && (
+            <ul className="find-list">
+              {hits.map((h) => (
+                <li key={h.id}><button onMouseDown={(e) => e.preventDefault()} onClick={() => { goTo(h.id); setQ(""); setFindOpen(false); }}>
+                  <strong>{h.name}</strong><em>{(myId && relationTo(g, myId, h.id)) || h.title}</em>
+                </button></li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <span className="tool-group">
+          {myId && <button onClick={() => goTo(myId)} className="tool-text">Find me</button>}
+          <button onClick={() => center(undefined, true)} className="tool-text"><span className="wide">Raymond &amp; Rose Marie</span><span className="narrow-only">Center</span></button>
+          <button onClick={fit} className="tool-text"><span className="wide">Whole tree</span><span className="narrow-only">All</span></button>
+          <button onClick={() => zoomTo(zRef.current / 1.25)} disabled={z <= MIN + 0.001} aria-label="Zoom out">−</button>
+          <button onClick={() => zoomTo(zRef.current * 1.25)} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
+        </span>
       </div>
       <div
-        className={`tree-scroll${grabbing ? " grabbing" : ""}`} ref={scroller} tabIndex={0} aria-label="Family tree"
+        className={`tree-scroll${grabbing ? " grabbing" : ""}${myId ? " has-me" : ""}`} ref={scroller} tabIndex={0} aria-label="Family tree. Drag to move around."
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={onClickCapture}
       >
         <div style={{ width: t.width * z, height: t.height * z }}>
@@ -117,16 +157,26 @@ export function Tree({ t }: { t: TreeLayout }) {
               {t.paths.map((p, i) => <path key={i} d={p.d} className={p.marriage ? "marriage" : p.dashed ? "step" : undefined} />)}
             </svg>
             <div className="tree-medallion" style={{ left: t.medallion.x - 22, top: t.medallion.y - 22 }} aria-hidden="true"><Star size={44} /></div>
-            {t.boxes.map((b) =>
-              b.ghost ? (
-                <div key={b.id} className="tbox ghost" style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }}>{b.name}</div>
-              ) : (
-                <Link key={b.id} href={`/people/${b.id}`} draggable={false} className={`tbox ${b.inlaw ? "inlaw" : `st-${b.status}`}${b.couple ? " couple" : ""}`} style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }} title={b.title}>
-                  <span className="tname">{b.name}</span>
-                  <span className="tsub">{b.sub}{b.immigrant && <span className="timm">{b.sub ? ` · ${b.immigrant}` : b.immigrant[0].toUpperCase() + b.immigrant.slice(1)}</span>}</span>
+            {t.boxes.map((b) => {
+              if (b.ghost) return <div key={b.id} className="tbox ghost" style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }}>{b.name}</div>;
+              // Light up the path from you to Raymond and Rose Marie (everyone above them is all of ours).
+              const mine = line.has(b.id) && b.x <= coupleX, isMe = b.id === myId;
+              const rel = myId && !isMe ? relationTo(g, myId, b.id) : null;
+              return (
+                <Link
+                  key={b.id} href={`/people/${b.id}`} draggable={false}
+                  className={`tbox ${b.inlaw ? "inlaw" : `st-${b.status}`}${b.couple ? " couple" : ""}${mine ? " mine" : ""}${isMe ? " me" : ""}${flash === b.id ? " flash" : ""}${b.portrait ? " has-pic" : ""}`}
+                  style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }} title={rel ? `${b.name}, ${rel}` : `${b.name}, ${b.title}`}
+                >
+                  {b.portrait && <img className="tpic" src={b.portrait} alt="" loading="lazy" draggable={false} />}
+                  <span className="ttext">
+                    <span className="tname">{b.name}</span>
+                    <span className="tsub">{b.sub}{b.immigrant && <span className="timm">{b.sub ? ` · ${b.immigrant}` : b.immigrant[0].toUpperCase() + b.immigrant.slice(1)}</span>}</span>
+                  </span>
+                  {isMe && <span className="you-badge">You</span>}
                 </Link>
-              ),
-            )}
+              );
+            })}
           </div>
         </div>
       </div>

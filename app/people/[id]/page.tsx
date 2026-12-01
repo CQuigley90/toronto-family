@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { approvedMemories } from "@/lib/memories";
+import { approvedMemories, mediaUrl, portraits, type Memory } from "@/lib/memories";
 import { MemoryCard } from "@/components/MemoryCard";
-import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, STATUS_LABEL, STATUS_HELP } from "@/lib/data";
+import { YouChip } from "@/components/YouChip";
+import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, years, familyGraph, STATUS_LABEL, STATUS_HELP, type Person } from "@/lib/data";
 
 export const revalidate = 60;
 export function generateStaticParams() { return people.map((p) => ({ id: p.id })); }
@@ -12,27 +13,61 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: p?.name ?? "Not found" };
 }
 
+type Kin = { id?: string; name: string; note?: string };
+
+function Mini({ k, pic }: { k: Kin; pic?: string }) {
+  const p = k.id ? by[k.id] : undefined;
+  const sub = k.note ?? (p ? years(p) : "");
+  const inner = (
+    <>
+      {pic ? <img src={pic} alt="" className="mini-pic" /> : <span className="mini-pic none" aria-hidden="true">{k.name.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("")}</span>}
+      <span className="mini-text"><strong>{k.name}</strong>{sub && <em>{sub}</em>}</span>
+    </>
+  );
+  return k.id ? <Link href={`/people/${k.id}`} className={`mini st-${p?.status ?? "family"}`}>{inner}</Link> : <span className="mini off">{inner}</span>;
+}
+
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const p = by[(await params).id];
   if (!p) notFound();
-  const [father, mother] = parentsOf(p);
-  const kids = childrenOf(p.id);
-  const spouse = spouseOf(p.id);
+  const all = await approvedMemories(p.id).catch(() => [] as Memory[]);
+  const pics = await portraits().catch(() => ({} as Record<string, string>));
+  const photos = all.filter((m) => m.kind === "photo" && m.about[0] === p.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const fromFamily = all.filter((m) => m.kind !== "photo");
+  const gallery = all.flatMap((m) => m.media.filter((x) => x.kind === "image" && !x.thumb).map((x) => ({ m, x })));
+
+  // Family, as small tiles: parents, the person and their husband or wife, children.
   const fam = familyOf(p.id);
-  const memories = await approvedMemories(p.id, "memory");
-  const details = await approvedMemories(p.id, "detail");
+  const [father, mother] = parentsOf(p);
+  const spouse = spouseOf(p.id);
+  const parents: Kin[] = fam ? fam.parents : [father ? { id: father.id, name: father.name } : { name: "Father not yet known" }, mother ? { id: mother.id, name: mother.name } : { name: "Mother not yet known" }];
+  const married: Kin | undefined = fam ? fam.spouse : spouse ? { id: spouse.id, name: spouse.name } : undefined;
+  const kids: Kin[] = fam ? fam.children.map((c) => ({ id: c.id, name: c.name, note: c.step ? "stepchild" : undefined })) : childrenOf(p.id).map((c: Person) => ({ id: c.id, name: c.name }));
+
   const line = p.line ? lineOf(p.line) : undefined;
   const own = stories.filter((s) => s.personId === p.id);
   const born = bornText(p);
   const when = (d?: string, place?: string) => [d, place].filter(Boolean).join(", ");
+  const first = p.name.split(" ")[0];
+  const portrait = photos[0]?.media.find((x) => x.kind === "image" && !x.thumb);
   return (
-    <div className="wrap narrow">
+    <div className="wrap narrow person">
       <Link href="/" className="back">Back to the tree</Link>
-      <div className="person-head">
-        <span className="relation">{relation(p.id)}</span>
-        <h1>{p.name}</h1>
-        {p.aka && <span className="aka">{p.aka}</span>}
-        {sideOf(p.id) !== "down" && <span className={`badge st-${p.status}`}><i /><span><strong>{STATUS_LABEL[p.status]}.</strong> {STATUS_HELP[p.status]}</span></span>}
+      <div className={`person-head${portrait ? " with-pic" : ""}`}>
+        {portrait && <a href={mediaUrl(portrait.pathname)} target="_blank" rel="noreferrer" className="portrait"><img src={mediaUrl(portrait.pathname)} alt={p.name} /></a>}
+        <div className="person-title">
+          <span className="relation">{relation(p.id)}</span>
+          <h1>{p.name}</h1>
+          {p.aka && <span className="aka">{p.aka}</span>}
+          <YouChip id={p.id} g={familyGraph()} />
+        </div>
+      </div>
+      {sideOf(p.id) !== "down" && <p className={`badge st-${p.status}`}><i /><span><strong>{STATUS_LABEL[p.status]}.</strong> {STATUS_HELP[p.status]}</span></p>}
+
+      <div className="person-actions">
+        <Link href={`/photo?about=${p.id}`} className="btn">{portrait ? "Add another photo" : `Add a photo of ${first}`}</Link>
+        <Link href={`/add?about=${p.id}`} className="btn ghost">Add details</Link>
+        <Link href="/share" className="btn ghost">Share a memory</Link>
       </div>
 
       {(born || p.bornPlace || p.died || line) && <dl className="vitals">
@@ -41,10 +76,19 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {line && <><dt>Family line</dt><dd><Link href={`/lines/${line.key}`}>{line.name}</Link></dd></>}
       </dl>}
 
+      <section className="section">
+        <h2>Family</h2>
+        <div className="kin-strip">
+          {parents.length > 0 && <div><h3>Parents</h3>{parents.map((k, i) => <Mini key={i} k={k} pic={k.id ? pics[k.id] : undefined} />)}</div>}
+          {married && <div><h3>Married</h3><Mini k={married} pic={married.id ? pics[married.id] : undefined} /></div>}
+          {kids.length > 0 && <div><h3>{kids.length > 1 ? "Children" : "Child"}</h3>{kids.map((k, i) => <Mini key={i} k={k} pic={k.id ? pics[k.id] : undefined} />)}</div>}
+        </div>
+      </section>
+
       {p.immigrant && (
         <div className="voyage">
           <h2>Came to America{p.immigrant.arrived ? `, ${p.immigrant.arrived}` : ""}</h2>
-          <p>From {p.immigrant.from}.{p.immigrant.note ? ` ${p.immigrant.note}.` : ""} <Link href="/coming-to-america">Everyone who came</Link></p>
+          <p>From {p.immigrant.from}.{p.immigrant.note ? ` ${p.immigrant.note}.` : ""} <Link href="/coming-to-america">See the map of everyone who came</Link></p>
         </div>
       )}
 
@@ -57,46 +101,30 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
       {own.length > 0 && (
         <section className="section">
-          <h2>In {p.name.split(" ")[0]}&apos;s words</h2>
+          <h2>In {first}&apos;s words</h2>
           <ul className="sources">{own.map((s) => <li key={s.id}><Link href={`/stories/${s.id}`}>{s.title}</Link></li>)}</ul>
         </section>
       )}
 
-      <section className="section">
-        <h2>Details from the family</h2>
-        {details.length > 0 && <div className="memories">{details.map((m) => <MemoryCard key={m.id} m={m} hideAbout={p.id} />)}</div>}
-        <p className="muted">{details.length ? "Know more?" : `Know something about ${p.name.split(" ")[0]} that isn't here, or see something wrong?`} <Link href={`/add?about=${p.id}`}>Add details about {p.name.split(" ")[0]}</Link></p>
-      </section>
+      {gallery.length > 0 && (
+        <section className="section">
+          <h2>Photos</h2>
+          <div className="gallery">
+            {gallery.map(({ m, x }) => (
+              <figure key={x.pathname}>
+                <a href={mediaUrl(x.pathname)} target="_blank" rel="noreferrer"><img src={mediaUrl(x.pathname)} alt={m.text || `Photo of ${p.name}`} loading="lazy" /></a>
+                {m.kind === "photo" && <figcaption>{m.text && <span>{m.text} </span>}<em>Added by {m.from.name}</em></figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section">
-        <h2>Memories from the family</h2>
-        {memories.length > 0 && <div className="memories">{memories.map((m) => <MemoryCard key={m.id} m={m} hideAbout={p.id} />)}</div>}
-        <p className="muted">{memories.length ? "Remember something else?" : `Do you remember ${p.name.split(" ")[0]}, or a story about them?`} <Link href="/share">Share a memory</Link></p>
-      </section>
-
-      <section className="section">
-        <h2>Family</h2>
-        {fam ? (
-          <dl className="kin">
-            {fam.parents.length > 0 && <><dt>Parents</dt>
-            <dd>{fam.parents.map((x, i) => <span key={i}>{i > 0 && " and "}{x.id ? <Link href={`/people/${x.id}`}>{x.name}</Link> : x.name}{x.note ? ` (${x.note})` : ""}</span>)}</dd></>}
-            {fam.spouse && <><dt>Married</dt><dd><Link href={`/people/${fam.spouse.id}`}>{fam.spouse.name}</Link></dd></>}
-            {fam.children.length > 0 && <><dt>Children</dt><dd>{fam.children.map((c, i) => <span key={c.id}>{i > 0 && ", "}<Link href={`/people/${c.id}`}>{c.name}</Link>{c.step ? " (stepchild)" : ""}</span>)}</dd></>}
-          </dl>
-        ) : (
-          <dl className="kin">
-            <dt>Parents</dt>
-            <dd>
-              {!father && !mother ? <span className="muted">Not yet known</span> : <>
-                {father ? <Link href={`/people/${father.id}`}>{father.name}</Link> : <span className="muted">Father not yet known</span>}
-                {" and "}
-                {mother ? <Link href={`/people/${mother.id}`}>{mother.name}</Link> : <span className="muted">mother not yet known</span>}
-              </>}
-            </dd>
-            {spouse && <><dt>Married</dt><dd><Link href={`/people/${spouse.id}`}>{spouse.name}</Link></dd></>}
-            {kids.length > 0 && <><dt>{kids.length > 1 ? "Children" : "Child"} in the tree</dt><dd>{kids.map((k, i) => <span key={k.id}>{i > 0 && ", "}<Link href={`/people/${k.id}`}>{k.name}</Link></span>)}</dd></>}
-          </dl>
-        )}
+        <h2>From the family</h2>
+        {fromFamily.length > 0
+          ? <div className="memories">{fromFamily.map((m) => <MemoryCard key={m.id} m={m} hideAbout={p.id} />)}</div>
+          : <p className="muted">Nothing shared about {first} yet. Remember something? Add details or share a memory above.</p>}
       </section>
 
       {p.sources && p.sources.length > 0 && (

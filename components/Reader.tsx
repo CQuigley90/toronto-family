@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Story, Chapter } from "@/lib/data";
+import { Listen } from "./Listen";
 
 /** One chapter of a story, with the chapter list beside it. Part "1".."n" for the reading edition, "page-1".. for the original transcript. */
 export function Reader({ story, original, index }: { story: Story; original: boolean; index: number }) {
@@ -27,6 +28,7 @@ export function Reader({ story, original, index }: { story: Story; original: boo
         </nav>
         <article className="prose">
           <h2>{c.title}</h2>
+          <Listen text={c.text} title={c.title} />
           {paras.map((p, i) => (
             <p key={i}>{p.split("\n").map((line, j, arr) => (j < arr.length - 1 ? <span key={j}>{line}<br /></span> : <span key={j}>{line}</span>))}</p>
           ))}

@@ -7,14 +7,14 @@ export const BOX_W = 204, BOX_H = 56, COL = 244, ROW = 66, PAD = 24;
 
 export type TreeBox = {
   id: string; x: number; y: number; name: string; sub: string; title: string;
-  status?: Status; immigrant?: string; couple?: boolean; ghost?: string; inlaw?: boolean;
+  status?: Status; immigrant?: string; couple?: boolean; ghost?: string; inlaw?: boolean; portrait?: string;
 };
 export type TreePath = { d: string; dashed?: boolean; marriage?: boolean };
 export type TreeLayout = { boxes: TreeBox[]; paths: TreePath[]; width: number; height: number; medallion: { x: number; y: number } };
 
 type Node = { id: string; level: number; y: number; ghost?: string; parents: Node[]; down?: boolean };
 
-export function treeLayout(): TreeLayout {
+export function treeLayout(portraits: Record<string, string> = {}): TreeLayout {
   let next = 0;
   const nodes: Node[] = [];
   const place = (id: string, level: number): Node => {
@@ -85,7 +85,9 @@ export function treeLayout(): TreeLayout {
   const X = (level: number) => PAD + (level - minLevel) * COL;
   const Y = (y: number) => PAD + y * ROW + (ROW - BOX_H) / 2;
 
-  const boxes: TreeBox[] = nodes.map((n) => {
+  const boxes: TreeBox[] = nodes.map((n) => withPortrait(box(n)));
+  function withPortrait(b: TreeBox): TreeBox { return portraits[b.id] ? { ...b, portrait: portraits[b.id] } : b; }
+  function box(n: Node): TreeBox {
     if (n.ghost) return { id: n.id, x: X(n.level), y: Y(n.y), name: n.ghost, sub: "", title: n.ghost, ghost: n.ghost };
     const p = by[n.id] as Person;
     const k = kin[n.id];
@@ -96,7 +98,8 @@ export function treeLayout(): TreeLayout {
       status: p.status, immigrant: p.immigrant ? (p.immigrant.arrived?.match(/\d{4}/) ? `came ${/about/.test(p.immigrant.arrived) ? "c. " : ""}${p.immigrant.arrived.match(/\d{4}/)![0]}` : `from ${p.immigrant.from.replace(/ \(.*\)/, "")}`) : undefined,
       couple: p.id === COUPLE.husband || p.id === COUPLE.wife,
     };
-  });
+  }
+
 
   const paths: TreePath[] = [];
   const gap = COL - BOX_W;
