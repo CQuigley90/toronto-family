@@ -46,10 +46,10 @@ export const KIN: Kin[] = [
   { id: "teddy", name: "Teddy Quigley", sex: "m", parent: "brennan", otherParent: "nikki" },
   { id: "joey", name: "Joey Ricciardi", sex: "m", parent: "robin", step: true, otherParent: "joseph-ricciardi" },
   { id: "christina", name: "Christina O'Connell", aka: "born Christina Ricciardi", sex: "f", parent: "robin", step: true, otherParent: "joseph-ricciardi", spouse: "bucky-oconnell" },
-  { id: "cade", name: "Cade O'Connell", parent: "christina", otherParent: "bucky-oconnell" },
-  { id: "carter", name: "Carter O'Connell", parent: "christina", otherParent: "bucky-oconnell" },
+  { id: "cade", name: "Cade O'Connell", sex: "m", parent: "christina", otherParent: "bucky-oconnell" },
+  { id: "carter", name: "Carter O'Connell", sex: "f", parent: "christina", otherParent: "bucky-oconnell" },
   // Renay's family
-  { id: "chase", name: "Chase McBride", parent: "renay", otherParent: "mike-mcbride" },
+  { id: "chase", name: "Chase McBride", sex: "m", parent: "renay", otherParent: "mike-mcbride" },
   { id: "halle", name: "Halle McBride", sex: "f", parent: "renay", otherParent: "mike-mcbride" },
   { id: "keefer", name: "Keefer McBride", sex: "m", parent: "renay", step: true, otherParent: "mike-mcbride" },
   { id: "ryan-mcbride", name: "Ryan McBride", sex: "m", parent: "renay", step: true, otherParent: "mike-mcbride" },
