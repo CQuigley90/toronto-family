@@ -17,8 +17,8 @@ export default function Home() {
         </p>
       </section>
       <div className="how">
-        <p>Their parents and grandparents branch out to the right, Raymond&apos;s above and Rose Marie&apos;s below. Their children, grandchildren and great-grandchildren are to the left, with dashed lines for stepchildren. Tap anyone to read about them.</p>
-        <Legend />
+        <p>Their parents and grandparents branch out to the right, Raymond&apos;s above and Rose Marie&apos;s below. Their children, grandchildren and great-grandchildren are to the left. Tap anyone to read about them.</p>
+        <Legend step />
       </div>
       <Tree t={t} />
       <div className="contribute">

@@ -51,6 +51,8 @@ export const KIN: Kin[] = [
   // Renay's family
   { id: "chase", name: "Chase McBride", parent: "renay", otherParent: "Mike McBride" },
   { id: "halle", name: "Halle McBride", sex: "f", parent: "renay", otherParent: "Mike McBride" },
+  { id: "keefer", name: "Keefer McBride", parent: "renay", step: true, otherParent: "Mike McBride" },
+  { id: "ryan-mcbride", name: "Ryan McBride", parent: "renay", step: true, otherParent: "Mike McBride" },
   // Romy's family
   { id: "taylor", name: "Taylor Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
   { id: "lauren", name: "Lauren Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
