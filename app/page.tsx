@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Tree } from "@/components/Tree";
 import { Legend } from "@/components/Legend";
 import { treeLayout } from "@/lib/layout";
-import { immigrants, people, stories } from "@/lib/data";
+import { immigrants, people, stories, sideOf } from "@/lib/data";
 
 export default function Home() {
   const t = treeLayout();
-  const ancestors = people.length - 2 - 2;
+  const ancestors = people.filter((p) => sideOf(p.id) === "raymond" || sideOf(p.id) === "rosemarie").length - 2;
   return (
     <>
       <section className="hero">
@@ -17,7 +17,7 @@ export default function Home() {
         </p>
       </section>
       <div className="how">
-        <p>Their parents and grandparents branch out to the right, Raymond&apos;s above and Rose Marie&apos;s below. Their children and grandchildren are to the left. Tap anyone to read about them.</p>
+        <p>Their parents and grandparents branch out to the right, Raymond&apos;s above and Rose Marie&apos;s below. Their children, grandchildren and great-grandchildren are to the left, with dashed lines for stepchildren. Tap anyone to read about them.</p>
         <Legend />
       </div>
       <Tree t={t} />

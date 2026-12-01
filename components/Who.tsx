@@ -1,0 +1,91 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { Identity } from "@/lib/data";
+
+/* Who is using the app on this phone or computer, so anything they share is credited to them. */
+
+export type Me = { personId?: string; name: string; relation?: string };
+const KEY = "tf_me", SEEN = "tf_welcome_seen";
+
+function read(): Me | null {
+  try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Me) : null; } catch { return null; }
+}
+export function useMe() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setMe(read()); setReady(true);
+    const on = () => setMe(read());
+    window.addEventListener("tf:me", on);
+    window.addEventListener("storage", on);
+    return () => { window.removeEventListener("tf:me", on); window.removeEventListener("storage", on); };
+  }, []);
+  const save = (m: Me | null) => {
+    try { if (m) localStorage.setItem(KEY, JSON.stringify(m)); else localStorage.removeItem(KEY); } catch { /* private mode */ }
+    window.dispatchEvent(new Event("tf:me"));
+  };
+  return { me, ready, save };
+}
+
+export function WhoPicker({ options, onDone }: { options: Identity[]; onDone?: (m: Me) => void }) {
+  const { me, save } = useMe();
+  const [q, setQ] = useState("");
+  const [other, setOther] = useState(false);
+  const [name, setName] = useState("");
+  const [rel, setRel] = useState("");
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? options.filter((o) => `${o.name} ${o.relation}`.toLowerCase().includes(t)) : options;
+  }, [q, options]);
+  const pick = (m: Me) => { save(m); onDone?.(m); };
+  return (
+    <div className="who">
+      {me && <p className="who-now">You&apos;re signed in on this device as <strong>{me.name}</strong>. Pick someone else below if that&apos;s not you.</p>}
+      {!other ? (
+        <>
+          <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type your name" aria-label="Type your name" autoComplete="off" />
+          <ul className="who-list">
+            {list.map((o) => (
+              <li key={o.key}>
+                <button onClick={() => pick({ personId: o.personId, name: o.name, relation: o.relation })} aria-pressed={me?.name === o.name}>
+                  <strong>{o.name}</strong><em>{o.relation}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="link-btn" onClick={() => setOther(true)}>I&apos;m not on this list</button>
+        </>
+      ) : (
+        <form className="who-other" onSubmit={(e) => { e.preventDefault(); if (name.trim() && rel.trim()) pick({ name: name.trim(), relation: rel.trim() }); }}>
+          <label>Your name<input className="field" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></label>
+          <label>How you&apos;re related<input className="field" value={rel} onChange={(e) => setRel(e.target.value)} placeholder="For example: Raymond's niece, or Ryan's father-in-law" required /></label>
+          <div className="row"><button className="btn" type="submit">Continue</button><button type="button" className="link-btn" onClick={() => setOther(false)}>Back to the list</button></div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** "Hi, Ashlynn" in the header, or a one-time welcome asking who they are. */
+export function Hello() {
+  const { me, ready } = useMe();
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (!ready || me) return;
+    try { if (!localStorage.getItem(SEEN)) setWelcome(true); } catch { /* ignore */ }
+  }, [ready, me]);
+  const dismiss = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* ignore */ } setWelcome(false); };
+  if (!ready) return null;
+  return (
+    <>
+      <span className="hello">{me ? <>Hi, {me.name.split(" ")[0]} <Link href="/me">Not you?</Link></> : <Link href="/me">Who are you?</Link>}</span>
+      {welcome && !me && (
+        <div className="welcome" role="region" aria-label="Welcome">
+          <p><strong>Welcome to the family tree.</strong> Tell us who you are, so anything you share is credited to you.</p>
+          <span><Link className="btn" href="/me" onClick={dismiss}>Choose who I am</Link><button className="link-btn" onClick={dismiss}>Not now</button></span>
+        </div>
+      )}
+    </>
+  );
+}

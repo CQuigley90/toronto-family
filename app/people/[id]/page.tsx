@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { by, people, sideOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, STATUS_LABEL, STATUS_HELP } from "@/lib/data";
+import { approvedMemories } from "@/lib/memories";
+import { MemoryCard } from "@/components/MemoryCard";
+import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, STATUS_LABEL, STATUS_HELP } from "@/lib/data";
 
+export const revalidate = 60;
 export function generateStaticParams() { return people.map((p) => ({ id: p.id })); }
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = by[(await params).id];
@@ -15,6 +18,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const [father, mother] = parentsOf(p);
   const kids = childrenOf(p.id);
   const spouse = spouseOf(p.id);
+  const fam = familyOf(p.id);
+  const memories = await approvedMemories(p.id);
   const line = p.line ? lineOf(p.line) : undefined;
   const own = stories.filter((s) => s.personId === p.id);
   const born = bornText(p);
@@ -26,14 +31,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         <span className="relation">{relation(p.id)}</span>
         <h1>{p.name}</h1>
         {p.aka && <span className="aka">{p.aka}</span>}
-        <span className={`badge st-${p.status}`}><i /><span><strong>{STATUS_LABEL[p.status]}.</strong> {STATUS_HELP[p.status]}</span></span>
+        {sideOf(p.id) !== "down" && <span className={`badge st-${p.status}`}><i /><span><strong>{STATUS_LABEL[p.status]}.</strong> {STATUS_HELP[p.status]}</span></span>}
       </div>
 
-      <dl className="vitals">
+      {(born || p.bornPlace || p.died || line) && <dl className="vitals">
         {(born || p.bornPlace) && <><dt>Born</dt><dd>{when(born, p.bornPlace)}</dd></>}
         {(p.died || p.diedPlace) && <><dt>Died</dt><dd>{when(p.died, p.diedPlace)}</dd></>}
         {line && <><dt>Family line</dt><dd><Link href={`/lines/${line.key}`}>{line.name}</Link></dd></>}
-      </dl>
+      </dl>}
 
       {p.immigrant && (
         <div className="voyage">
@@ -57,19 +62,34 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       )}
 
       <section className="section">
+        <h2>Memories from the family</h2>
+        {memories.length > 0 && <div className="memories">{memories.map((m) => <MemoryCard key={m.id} m={m} hideAbout={p.id} />)}</div>}
+        <p className="muted">{memories.length ? "Remember something else?" : `Do you remember ${p.name.split(" ")[0]}, or a story about them?`} <Link href="/share">Share a memory</Link></p>
+      </section>
+
+      <section className="section">
         <h2>Family</h2>
-        <dl className="kin">
-          {(father || mother || sideOf(p.id) !== "down") && <><dt>Parents</dt>
-          <dd>
-            {!father && !mother ? <span className="muted">Not yet known</span> : sideOf(p.id) === "down" ? [father, mother].filter(Boolean).map((x, i) => <span key={x!.id}>{i > 0 && " and "}<Link href={`/people/${x!.id}`}>{x!.name}</Link></span>) : <>
-              {father ? <Link href={`/people/${father.id}`}>{father.name}</Link> : <span className="muted">Father not yet known</span>}
-              {" and "}
-              {mother ? <Link href={`/people/${mother.id}`}>{mother.name}</Link> : <span className="muted">mother not yet known</span>}
-            </>}
-          </dd></>}
-          {spouse && <><dt>Married</dt><dd><Link href={`/people/${spouse.id}`}>{spouse.name}</Link></dd></>}
-          {kids.length > 0 && <><dt>{kids.length > 1 ? "Children" : "Child"} in the tree</dt><dd>{kids.map((k, i) => <span key={k.id}>{i > 0 && ", "}<Link href={`/people/${k.id}`}>{k.name}</Link></span>)}</dd></>}
-        </dl>
+        {fam ? (
+          <dl className="kin">
+            <dt>Parents</dt>
+            <dd>{fam.parents.map((x, i) => <span key={i}>{i > 0 && " and "}{x.id ? <Link href={`/people/${x.id}`}>{x.name}</Link> : x.name}{x.note ? ` (${x.note})` : ""}</span>)}</dd>
+            {fam.spouse && <><dt>Married</dt><dd>{fam.spouse}</dd></>}
+            {fam.children.length > 0 && <><dt>Children</dt><dd>{fam.children.map((c, i) => <span key={c.id}>{i > 0 && ", "}<Link href={`/people/${c.id}`}>{c.name}</Link>{c.step ? " (stepchild)" : ""}</span>)}</dd></>}
+          </dl>
+        ) : (
+          <dl className="kin">
+            <dt>Parents</dt>
+            <dd>
+              {!father && !mother ? <span className="muted">Not yet known</span> : <>
+                {father ? <Link href={`/people/${father.id}`}>{father.name}</Link> : <span className="muted">Father not yet known</span>}
+                {" and "}
+                {mother ? <Link href={`/people/${mother.id}`}>{mother.name}</Link> : <span className="muted">mother not yet known</span>}
+              </>}
+            </dd>
+            {spouse && <><dt>Married</dt><dd><Link href={`/people/${spouse.id}`}>{spouse.name}</Link></dd></>}
+            {kids.length > 0 && <><dt>{kids.length > 1 ? "Children" : "Child"} in the tree</dt><dd>{kids.map((k, i) => <span key={k.id}>{i > 0 && ", "}<Link href={`/people/${k.id}`}>{k.name}</Link></span>)}</dd></>}
+          </dl>
+        )}
       </section>
 
       {p.sources && p.sources.length > 0 && (

@@ -18,6 +18,7 @@ export default function Stories() {
           </li>
         ))}
       </ul>
+      <p className="section">More stories, recordings and photos from relatives are on the <Link href="/memories">family memories</Link> page.</p>
     </div>
   );
 }

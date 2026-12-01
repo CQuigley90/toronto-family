@@ -8,6 +8,7 @@ import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Star } from "@/components/Star";
+import { Hello } from "@/components/Who";
 
 export const metadata: Metadata = {
   title: { default: "The Toronto Family", template: "%s · The Toronto Family" },
@@ -24,9 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="top">
           <div className="top-in">
             <Link href="/" className="brand"><Star size={28} />The Toronto Family</Link>
+            <Link href="/share" className="btn share-btn">Share a memory</Link>
             <Nav />
           </div>
         </header>
+        <div className="hello-row"><Hello /></div>
         <main>{children}</main>
         <footer className="foot">
           <div className="wrap">

@@ -37,7 +37,7 @@ export function Tree({ t }: { t: TreeLayout }) {
         <div style={{ width: t.width * z, height: t.height * z }}>
           <div className="tree-canvas" style={{ width: t.width, height: t.height, transform: `scale(${z})` }}>
             <svg className="tree-lines" width={t.width} height={t.height} aria-hidden="true">
-              {t.paths.map((d, i) => <path key={i} d={d} />)}
+              {t.paths.map((p, i) => <path key={i} d={p.d} className={p.dashed ? "step" : undefined} />)}
             </svg>
             <div className="tree-medallion" style={{ left: t.medallion.x - 22, top: t.medallion.y - 22 }} aria-hidden="true"><Star size={44} /></div>
             {t.boxes.map((b) =>

@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/coming-to-america", label: "Coming to America" },
   { href: "/lines", label: "Family lines" },
   { href: "/stories", label: "Stories" },
+  { href: "/memories", label: "Memories" },
   { href: "/research", label: "Still looking" },
 ];
 

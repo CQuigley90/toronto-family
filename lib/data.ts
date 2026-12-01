@@ -21,13 +21,52 @@ export const COUPLE = { husband: "raymond", wife: "rosemarie" } as const;
 /** Changes for this app only: display names the family uses, and living people kept to what's appropriate to share. */
 const OVERRIDES: Record<string, Partial<Person>> = {
   rosemarie: { name: "Rose Marie Hamway", aka: "Rose Marie Toronto; also written Rosemarie" },
-  robin: { aka: "Robin Ricciardi" },
-  collin: { name: "Collin Quigley", aka: "Michael Collin Quigley" },
+  robin: { name: "Robin Ricciardi", aka: "born Robin Toronto", father: "raymond", mother: "rosemarie" },
+  collin: { name: "Collin Quigley", aka: "Michael Collin Quigley", father: undefined, mother: "robin" },
 };
-/** Descendants of Raymond and Rose Marie (who are in the research so far). */
-const DESCENDANTS = ["robin", "collin"];
 
-const all = PEOPLE.map((p) => ({ ...p, ...(OVERRIDES[p.id] ?? {}) }));
+/*
+ * Raymond and Rose Marie's descendants, as the family gave them (December 2026). "parent" is the
+ * child of Raymond and Rose Marie (or their descendant) they come through; "step" marks a stepchild;
+ * "otherParent" and "spouse" are shown as names only.
+ */
+type Kin = { id: string; name: string; aka?: string; sex?: "m" | "f"; parent: string; step?: boolean; otherParent?: string; spouse?: string };
+export const KIN: Kin[] = [
+  // Their children, in the order the family listed them
+  { id: "robin", name: "Robin Ricciardi", sex: "f", parent: "couple", spouse: "Joseph Ricciardi" },
+  { id: "renay", name: "Renay McBride", aka: "born Renay Toronto", sex: "f", parent: "couple", spouse: "Mike McBride" },
+  { id: "romy", name: "Romy Marra", aka: "born Romy Toronto", sex: "f", parent: "couple", spouse: "Joe Marra" },
+  { id: "ryan", name: "Ryan Toronto", sex: "m", parent: "couple", spouse: "Brooke" },
+  // Robin's family
+  { id: "collin", name: "Collin Quigley", sex: "m", parent: "robin", otherParent: "Chris Quigley" },
+  { id: "ashlynn", name: "Ashlynn Quigley", sex: "f", parent: "robin", otherParent: "Chris Quigley" },
+  { id: "brennan", name: "Brennan Quigley", sex: "m", parent: "robin", otherParent: "Chris Quigley", spouse: "Nikki" },
+  { id: "fitz", name: "Fitz Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
+  { id: "harrison", name: "Harrison Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
+  { id: "teddy", name: "Teddy Quigley", sex: "m", parent: "brennan", otherParent: "Nikki" },
+  { id: "joey", name: "Joey Ricciardi", sex: "m", parent: "robin", step: true, otherParent: "Joseph Ricciardi" },
+  { id: "christina", name: "Christina O'Connell", aka: "born Christina Ricciardi", sex: "f", parent: "robin", step: true, otherParent: "Joseph Ricciardi", spouse: "Bucky O'Connell" },
+  { id: "cade", name: "Cade O'Connell", parent: "christina", otherParent: "Bucky O'Connell" },
+  { id: "carter", name: "Carter O'Connell", parent: "christina", otherParent: "Bucky O'Connell" },
+  // Renay's family
+  { id: "chase", name: "Chase McBride", parent: "renay", otherParent: "Mike McBride" },
+  { id: "halle", name: "Halle McBride", sex: "f", parent: "renay", otherParent: "Mike McBride" },
+  // Romy's family
+  { id: "taylor", name: "Taylor Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
+  { id: "lauren", name: "Lauren Marra", sex: "f", parent: "romy", otherParent: "Joe Marra" },
+  { id: "cece", name: "CeCe Marra", sex: "f", parent: "lauren" },
+  // Ryan's family
+  { id: "tj", name: "TJ Toronto", sex: "m", parent: "ryan" },
+];
+export const kin: Record<string, Kin> = Object.fromEntries(KIN.map((k) => [k.id, k]));
+
+const seedFor = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
+const KIN_PEOPLE: Person[] = KIN.filter((k) => !seedFor[k.id] && k.id !== "robin").map((k) => ({
+  id: k.id, name: k.name, aka: k.aka, status: "family", facts: [],
+  ...(k.step || k.parent === "couple" ? (k.parent === "couple" ? { father: "raymond", mother: "rosemarie" } : {}) : { [kin[k.parent]?.sex === "m" ? "father" : "mother"]: k.parent }),
+}));
+
+const all = [...PEOPLE.map((p) => ({ ...p, ...(OVERRIDES[p.id] ?? {}) })), ...KIN_PEOPLE];
 const byAll = Object.fromEntries(all.map((p) => [p.id, p]));
 
 /** Each ancestor's side (Raymond's or Rose Marie's) and generations up from them. */
@@ -46,9 +85,13 @@ const climb = (id: string, side: "raymond" | "rosemarie", depth: number) => {
 };
 climb("raymond", "raymond", 0);
 climb("rosemarie", "rosemarie", 0);
-DESCENDANTS.forEach((id, i) => { rel[id] = { side: "down", depth: -(i + 1), male: id === "collin" }; });
+const downDepth = (k: Kin): number => (k.parent === "couple" ? 1 : downDepth(kin[k.parent]) + 1);
+KIN.forEach((k) => { rel[k.id] = { side: "down", depth: -downDepth(k), male: k.sex === "m" }; });
 
-export const people: Person[] = all.filter((p) => rel[p.id]);
+const kept = all.filter((p) => rel[p.id]);
+// Living people's exact birthdays stay out of the app, including where an ancestor's notes mention them.
+const livingDates = kept.filter((p) => !p.died && p.born && /\d{4}/.test(p.born) && Number(p.born.match(/\d{4}/)![0]) > 1925).map((p) => p.born!);
+export const people: Person[] = kept.map((p) => ({ ...p, facts: p.facts.map((f) => livingDates.reduce((t, d) => t.split(d).join(d.match(/\d{4}/)![0]), f)) }));
 export const by: Record<string, Person> = Object.fromEntries(people.map((p) => [p.id, p]));
 
 /** Living people: show the birth year only, and no exact dates in what they are shown with. */
@@ -70,8 +113,16 @@ export function relation(id: string) {
   if (!r) return "";
   if (id === "raymond") return "Rose Marie's husband";
   if (id === "rosemarie") return "Raymond's wife";
-  if (id === "robin") return "Raymond and Rose Marie's daughter";
-  if (id === "collin") return "Their grandson, Robin's son";
+  if (r.side === "down") {
+    const k = kin[id];
+    const sex = k.sex === "m" ? 0 : k.sex === "f" ? 1 : 2;
+    if (k.step) return `${by[k.parent].name.split(" ")[0]}'s ${["stepson", "stepdaughter", "stepchild"][sex]}`;
+    const n = -r.depth;
+    const word = ["son", "daughter", "child"][sex];
+    if (n === 1) return `Raymond and Rose Marie's ${word}`;
+    const g = n === 2 ? "grand" : n === 3 ? "great-grand" : "great-great-grand";
+    return `Raymond and Rose Marie's ${g}${word}`;
+  }
   const who = r.side === "raymond" ? "Raymond's" : "Rose Marie's";
   const base = r.male ? "father" : "mother";
   return r.depth === 1 ? `${who} ${base}` : `${who} ${great(r.depth)}${base}`;
@@ -80,7 +131,12 @@ export const sideOf = (id: string) => rel[id]?.side;
 export const generation = (id: string) => rel[id]?.depth ?? 0;
 
 export function parentsOf(p: Person) { return [p.father, p.mother].map((x) => (x ? by[x] : undefined)); }
-export function childrenOf(id: string) { return people.filter((x) => x.father === id || x.mother === id); }
+/** Children shown in the app, with stepchildren after a person's own children. */
+export function childrenOf(id: string) {
+  const own = people.filter((x) => x.father === id || x.mother === id);
+  const step = KIN.filter((k) => k.parent === id && k.step).map((k) => by[k.id]);
+  return [...own, ...step];
+}
 export function spouseOf(id: string) {
   if (id === "raymond") return by.rosemarie;
   if (id === "rosemarie") return by.raymond;
@@ -89,6 +145,17 @@ export function spouseOf(id: string) {
     if (k.mother === id && k.father && by[k.father]) return by[k.father];
   }
   return undefined;
+}
+
+/** A descendant's family as names and links: parents, spouse, children. */
+export function familyOf(id: string) {
+  const k = kin[id];
+  if (!k) return null;
+  const parents: { id?: string; name: string; note?: string }[] = [];
+  if (k.parent === "couple") parents.push({ id: "raymond", name: by.raymond.name }, { id: "rosemarie", name: by.rosemarie.name });
+  else if (k.step) parents.push({ name: k.otherParent ?? "" }, { id: k.parent, name: by[k.parent].name, note: kin[k.parent]?.sex === "m" ? "stepfather" : "stepmother" });
+  else { parents.push({ id: k.parent, name: by[k.parent].name }); if (k.otherParent) parents.push({ name: k.otherParent }); }
+  return { parents: parents.filter((x) => x.name), spouse: k.spouse, children: childrenOf(id).map((c) => ({ id: c.id, name: c.name, step: Boolean(kin[c.id]?.step) })) };
 }
 
 /* ---------- Family lines (only the ones Raymond and Rose Marie descend from) ---------- */
@@ -139,3 +206,16 @@ export const stories: Story[] = [
   },
 ];
 export const storyOf = (id: string) => stories.find((s) => s.id === id);
+
+/* ---------- Who's visiting: the people a relative can pick as themselves ---------- */
+
+export type Identity = { key: string; personId?: string; name: string; relation: string };
+export const identities: Identity[] = [
+  ...(["raymond", "rosemarie"] as const).map((id): Identity => ({ key: id, personId: id, name: id === "rosemarie" ? "Rose Marie Toronto" : by[id].name, relation: id === "raymond" ? "Rose Marie's husband" : "Raymond's wife" })),
+  ...KIN.flatMap((k) => {
+    const me: Identity = { key: k.id, personId: k.id, name: k.name, relation: relation(k.id) };
+    if (!k.spouse) return [me];
+    const first = k.name.split(" ")[0];
+    return [me, { key: `${k.id}-spouse`, name: k.spouse, relation: `${first}'s ${k.sex === "f" ? "husband" : "wife"}` }];
+  }),
+];
