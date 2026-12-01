@@ -497,3 +497,5 @@ a.mini:hover { border-color: var(--tile); color: var(--ink); }
   .share-btn { padding: 7px 12px; }
 }
 @media (max-width: 370px) { .brand { font-size: 15px; gap: 6px; } .brand svg { width: 20px; height: 20px; } .top-in { padding-left: 10px; padding-right: 10px; column-gap: 6px; } .hello a { font-size: 12px; } .share-btn { padding: 6px 10px; } }
+.admin-card { margin: 18px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--tile-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.admin-card p { margin: 0; font-size: 15px; }

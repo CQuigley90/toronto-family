@@ -5,6 +5,7 @@ import { approvedMemories, mediaUrl, portraits, type Memory } from "@/lib/memori
 import { MemoryCard } from "@/components/MemoryCard";
 import { YouChip } from "@/components/YouChip";
 import { BackLink } from "@/components/BackLink";
+import { AdminLink } from "@/components/Admin";
 import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, years, familyGraph, STATUS_LABEL, STATUS_HELP, type Person } from "@/lib/data";
 
 export const revalidate = 60;
@@ -63,6 +64,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <YouChip id={p.id} g={familyGraph()} />
         </div>
       </div>
+      <AdminLink id={p.id} />
       {sideOf(p.id) !== "down" && <p className={`badge st-${p.status}`}><i /><span><strong>{STATUS_LABEL[p.status]}.</strong> {STATUS_HELP[p.status]}</span></p>}
 
       <div className="person-actions">

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { isAdmin, signIn, signOut } from "@/lib/admin";
 import { allMemories, getMemory, saveMemory, deleteMemory, mediaUrl, hasStore, type Memory } from "@/lib/memories";
 import { people, by, relation } from "@/lib/data";
+import { AdminFlag } from "@/components/Admin";
 
 export const metadata: Metadata = { title: "Manage what the family shares", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -71,11 +72,13 @@ function Item({ m }: { m: Memory }) {
   );
 }
 
-export default async function Review({ searchParams }: { searchParams: Promise<{ wrong?: string }> }) {
+export default async function Review({ searchParams }: { searchParams: Promise<{ wrong?: string; hi?: string; next?: string }> }) {
+  const sp = await searchParams;
   if (!(await isAdmin())) {
-    const wrong = (await searchParams).wrong;
+    const wrong = sp.wrong;
     return (
       <div className="wrap narrow">
+        <AdminFlag on={false} />
         <h1 className="page-title">Manage what the family shares</h1>
         <form action={login} className="share">
           <label className="lab">Password<input className="field" type="password" name="password" autoComplete="current-password" required /></label>
@@ -85,6 +88,10 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
       </div>
     );
   }
+  if (sp.hi) {
+    const next = sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/";
+    return <AdminFlag on me={{ personId: "collin", name: by.collin.name, relation: relation("collin") }} next={next} />;
+  }
   const all = hasStore() ? await allMemories() : [];
   const groups: [string, Memory[]][] = [
     ["Showing in the app", all.filter((m) => m.status !== "rejected")],
@@ -92,6 +99,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
   ];
   return (
     <div className="wrap narrow">
+      <AdminFlag on />
       <h1 className="page-title">Manage what the family shares</h1>
       <p className="lede">Memories and details show in the app as soon as they&apos;re shared. Here you can fix the wording, change who they&apos;re about, hide them or delete them.</p>
       <form action={logout}><button className="link-btn">Sign out</button></form>

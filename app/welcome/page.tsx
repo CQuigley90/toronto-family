@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Star } from "@/components/Star";
 import { FAMILY_COOKIE, familyToken, normalizeCode } from "@/lib/familyCode";
+import { signIn } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,14 @@ async function enter(form: FormData) {
   "use server";
   const next = String(form.get("next") ?? "/");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  const ok = normalizeCode(String(form.get("code") ?? "")) === normalizeCode(process.env.FAMILY_CODE ?? "") && Boolean(process.env.FAMILY_CODE);
+  const code = String(form.get("code") ?? "");
+  const ok = normalizeCode(code) === normalizeCode(process.env.FAMILY_CODE ?? "") && Boolean(process.env.FAMILY_CODE);
+  // Collin's own password works here too: it lets him in, signs him in as the admin and as himself.
+  const admin = !ok && (await signIn(code));
+  if (admin) {
+    (await cookies()).set(FAMILY_COOKIE, await familyToken(), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    redirect(`/review?hi=1&next=${encodeURIComponent(safeNext)}`);
+  }
   if (!ok) redirect(`/welcome?wrong=1${safeNext !== "/" ? `&next=${encodeURIComponent(safeNext)}` : ""}`);
   (await cookies()).set(FAMILY_COOKIE, await familyToken(), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   redirect(safeNext);
