@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { immigrants, relation } from "@/lib/data";
+
+export const metadata: Metadata = { title: "Coming to America" };
+
+export default function ComingToAmerica() {
+  return (
+    <div className="wrap narrow">
+      <h1 className="page-title">Coming to America</h1>
+      <p className="lede">
+        Raymond&apos;s family came from southern Italy and Rose Marie&apos;s from Syria. These are the ancestors known to have
+        made the crossing, in the order they arrived as far as we know.
+      </p>
+      <ol className="voyages">
+        {immigrants.map((p) => {
+          const im = p.immigrant!;
+          return (
+            <li key={p.id}>
+              <span className="when">{im.arrived ? `Arrived ${im.arrived}` : "Arrival date not yet found"}</span>
+              <h2><Link href={`/people/${p.id}`}>{p.name}</Link></h2>
+              <p className="from">{relation(p.id)}, from {im.from}</p>
+              {im.note && <p className="note">{im.note}.</p>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import "@fontsource/spectral/400.css";
+import "@fontsource/spectral/400-italic.css";
+import "@fontsource/spectral/500.css";
+import "@fontsource/spectral/600.css";
+import "@fontsource-variable/instrument-sans";
+import "./globals.css";
+import { Nav } from "@/components/Nav";
+import { Star } from "@/components/Star";
+
+export const metadata: Metadata = {
+  title: { default: "The Toronto Family", template: "%s · The Toronto Family" },
+  description: "Raymond and Rose Marie Toronto's family tree, stories and the journeys that brought the family to America.",
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Toronto", statusBarStyle: "default" },
+};
+export const viewport: Viewport = { themeColor: "#9b2c3c", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <header className="top">
+          <div className="top-in">
+            <Link href="/" className="brand"><Star size={28} />The Toronto Family</Link>
+            <Nav />
+          </div>
+        </header>
+        <main>{children}</main>
+        <footer className="foot">
+          <div className="wrap">
+            <span>Made for the family, Christmas 2026.</span>
+            <span>Every person and fact is marked with how sure we are. <Link href="/research#key">What the colors mean</Link></span>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

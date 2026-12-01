@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { Tree } from "@/components/Tree";
+import { Legend } from "@/components/Legend";
+import { treeLayout } from "@/lib/layout";
+import { immigrants, people, stories } from "@/lib/data";
+
+export default function Home() {
+  const t = treeLayout();
+  const ancestors = people.length - 2 - 2;
+  return (
+    <>
+      <section className="hero">
+        <h1>Raymond &amp; Rose Marie Toronto<span>and the families that made them</span></h1>
+        <p className="lede">
+          Raymond&apos;s people came from Marsico Nuovo in the hills of Basilicata and from Sicily. Rose Marie&apos;s came from Damascus.
+          Here are {ancestors} of their ancestors found so far, the stories they left, and how each of them got to America.
+        </p>
+      </section>
+      <div className="how">
+        <p>Their parents and grandparents branch out to the right, Raymond&apos;s above and Rose Marie&apos;s below. Their children and grandchildren are to the left. Tap anyone to read about them.</p>
+        <Legend />
+      </div>
+      <Tree t={t} />
+      <div className="paths">
+        <Link href="/coming-to-america"><h2>Coming to America</h2><p>{immigrants.length} ancestors crossed the ocean between the 1890s and 1913. Who came, from where, and when.</p></Link>
+        <Link href="/stories"><h2>Stories</h2><p>{stories.map((s) => s.title).join(" and ")}, in their own words.</p></Link>
+        <Link href="/lines"><h2>Family lines</h2><p>Toronto, Maita and Geraci on Raymond&apos;s side; Hamway and Sakey on Rose Marie&apos;s.</p></Link>
+      </div>
+    </>
+  );
+}
