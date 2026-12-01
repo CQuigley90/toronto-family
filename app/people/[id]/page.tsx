@@ -19,7 +19,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const kids = childrenOf(p.id);
   const spouse = spouseOf(p.id);
   const fam = familyOf(p.id);
-  const memories = await approvedMemories(p.id);
+  const memories = await approvedMemories(p.id, "memory");
+  const details = await approvedMemories(p.id, "detail");
   const line = p.line ? lineOf(p.line) : undefined;
   const own = stories.filter((s) => s.personId === p.id);
   const born = bornText(p);
@@ -60,6 +61,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <ul className="sources">{own.map((s) => <li key={s.id}><Link href={`/stories/${s.id}`}>{s.title}</Link></li>)}</ul>
         </section>
       )}
+
+      <section className="section">
+        <h2>Details from the family</h2>
+        {details.length > 0 && <div className="memories">{details.map((m) => <MemoryCard key={m.id} m={m} hideAbout={p.id} />)}</div>}
+        <p className="muted">{details.length ? "Know more?" : `Know something about ${p.name.split(" ")[0]} that isn't here, or see something wrong?`} <Link href={`/add?about=${p.id}`}>Add details about {p.name.split(" ")[0]}</Link></p>
+      </section>
 
       <section className="section">
         <h2>Memories from the family</h2>

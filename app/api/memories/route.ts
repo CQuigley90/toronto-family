@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { saveMemory, hasStore, type Memory, type Media } from "@/lib/memories";
+import { revalidatePath } from "next/cache";
+import { saveMemory, hasStore, newEditKey, hashKey, type Memory, type Media } from "@/lib/memories";
 import { by } from "@/lib/data";
 
-/* Receives a memory from the Share page. It's saved as pending; nothing shows until it's approved. */
+/* Receives a memory from the Share page. It shows in the app right away. */
 
 const clean = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
@@ -25,14 +26,18 @@ export async function POST(request: Request) {
     const kind = contentType.startsWith("image/") ? "image" : contentType.startsWith("audio/") || contentType.startsWith("video/") ? "audio" : "file";
     return [{ pathname, contentType, kind, name: clean(m.name, 120) || undefined } as Media];
   });
-  if (!text && !media.length) return NextResponse.json({ error: "Add a recording, some writing or a photo before sending." }, { status: 400 });
+  if (!text && !media.length) return NextResponse.json({ error: "Add a recording, some writing or a photo before sharing." }, { status: 400 });
 
   const m: Memory = {
-    id, createdAt: new Date().toISOString(), status: "pending",
+    id, createdAt: new Date().toISOString(), status: "approved",
     from: { personId: personId && by[personId] ? personId : undefined, name, relation: clean(b.from?.relation, 160) || undefined },
     about: (Array.isArray(b.about) ? b.about : []).map((x: unknown) => clean(x, 40)).filter((x: string) => by[x]).slice(0, 20),
     title: clean(b.title, 160) || undefined, text, media,
+    kind: b.kind === "detail" ? "detail" : "memory",
   };
+  const editKey = newEditKey();
+  m.editKeyHash = hashKey(editKey);
   await saveMemory(m);
-  return NextResponse.json({ ok: true });
+  revalidatePath("/", "layout");
+  return NextResponse.json({ ok: true, id, editKey, about: m.about });
 }

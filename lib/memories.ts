@@ -1,10 +1,12 @@
 import "server-only";
 import { put, get, list, del } from "@vercel/blob";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /*
  * Memories the family shares through the app. Each one is a small JSON file in a private Vercel
- * Blob store (submissions/<id>.json), with any recordings and photos under media/<id>/. Nothing is
- * shown in the app until Collin approves it on the review page.
+ * Blob store (submissions/<id>.json), with any recordings and photos under media/<id>/. A memory
+ * shows as soon as it's shared; the sharer (with the key saved on their device) and Collin (on the
+ * manage page) can edit or delete it, and Collin can hide it.
  */
 
 export type From = { personId?: string; name: string; relation?: string };
@@ -12,8 +14,22 @@ export type Media = { pathname: string; kind: "audio" | "image" | "file"; conten
 export type Memory = {
   id: string; createdAt: string; status: "pending" | "approved" | "rejected";
   from: From; about: string[]; title?: string; text: string; media: Media[];
-  reviewedAt?: string;
+  /** A memory (a story) or a detail (a fact or correction to add to the tree). */
+  kind?: "memory" | "detail";
+  reviewedAt?: string; editedAt?: string;
+  /** Hash of the key kept on the sharer's device, which lets them edit or delete it later. */
+  editKeyHash?: string;
 };
+
+export const newEditKey = () => randomBytes(24).toString("hex");
+export const hashKey = (k: string) => createHash("sha256").update(k).digest("hex");
+export function keyMatches(m: Memory, key: unknown) {
+  if (typeof key !== "string" || !m.editKeyHash) return false;
+  const a = Buffer.from(hashKey(key)), b = Buffer.from(m.editKeyHash);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+/** What's safe to send to a browser: everything but the key hash. */
+export const publicMemory = ({ editKeyHash: _k, ...m }: Memory) => m;
 
 /** For trying the app on a computer without the cloud store: TF_LOCAL_STORE=<folder> keeps memories in files. */
 const LOCAL = process.env.NODE_ENV !== "production" || process.env.TF_LOCAL_STORE ? process.env.TF_LOCAL_STORE : undefined;
@@ -59,9 +75,9 @@ export async function allMemories(): Promise<Memory[]> {
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function approvedMemories(about?: string) {
+export async function approvedMemories(about?: string, kind?: "memory" | "detail") {
   const all = await allMemories().catch(() => []);
-  return all.filter((m) => m.status === "approved" && (!about || m.about.includes(about)));
+  return all.filter((m) => m.status === "approved" && (!about || m.about.includes(about)) && (!kind || (m.kind ?? "memory") === kind));
 }
 
 export async function deleteMemory(id: string) {

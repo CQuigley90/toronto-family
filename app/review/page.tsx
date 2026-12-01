@@ -5,7 +5,7 @@ import { isAdmin, signIn, signOut } from "@/lib/admin";
 import { allMemories, getMemory, saveMemory, deleteMemory, mediaUrl, hasStore, type Memory } from "@/lib/memories";
 import { people, by, relation } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Review memories", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Manage what the family shares", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 async function login(form: FormData) {
@@ -31,7 +31,7 @@ async function decide(form: FormData) {
       title: String(form.get("title") ?? "").trim().slice(0, 160) || undefined,
       text: String(form.get("text") ?? "").slice(0, 30000),
       about: form.getAll("about").map(String).filter((x) => by[x]),
-      status: action === "approve" ? "approved" : action === "reject" ? "rejected" : action === "pending" ? "pending" : m.status,
+      status: action === "show" ? "approved" : action === "hide" ? "rejected" : m.status,
       reviewedAt: new Date().toISOString(),
     };
     await saveMemory(next);
@@ -45,7 +45,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-US", { dateStyle:
 function Item({ m }: { m: Memory }) {
   return (
     <li className={`rv rv-${m.status}`}>
-      <p className="rv-from"><strong>{m.from.name}</strong>{m.from.relation ? `, ${m.from.relation}` : ""}{m.from.personId ? "" : " (not in the tree)"} · {when(m.createdAt)}</p>
+      <p className="rv-from"><span className="rv-kind">{m.kind === "detail" ? "Details" : "Memory"}</span> <strong>{m.from.name}</strong>{m.from.relation ? `, ${m.from.relation}` : ""}{m.from.personId ? "" : " (not in the tree)"} · {when(m.createdAt)}</p>
       {m.media.filter((x) => x.kind === "audio").map((x) => <audio key={x.pathname} controls preload="none" src={mediaUrl(x.pathname)} />)}
       {m.media.some((x) => x.kind !== "audio") && (
         <div className="memory-photos">{m.media.filter((x) => x.kind !== "audio").map((x) => x.kind === "image"
@@ -55,18 +55,15 @@ function Item({ m }: { m: Memory }) {
       <form action={decide} className="rv-form">
         <input type="hidden" name="id" value={m.id} />
         <label className="lab">Title<input className="field" name="title" defaultValue={m.title ?? ""} /></label>
-        <label className="lab">Text (fix the transcript here before approving)<textarea className="field" name="text" rows={8} defaultValue={m.text} /></label>
+        <label className="lab">Text<textarea className="field" name="text" rows={8} defaultValue={m.text} /></label>
         <label className="lab">About (hold Ctrl or ⌘ to pick several)
           <select className="field" name="about" multiple size={6} defaultValue={m.about}>
             {people.map((p) => <option key={p.id} value={p.id}>{p.name}, {relation(p.id)}</option>)}
           </select>
         </label>
         <div className="row">
-          {m.status !== "approved" && <button className="btn" name="action" value="approve">Approve and show it</button>}
-          {m.status === "approved" && <button className="btn" name="action" value="save">Save changes</button>}
-          {m.status === "approved" && <button className="link-btn" name="action" value="pending">Hide it again</button>}
-          {m.status === "pending" && <button className="link-btn" name="action" value="reject">Don&apos;t show it</button>}
-          {m.status === "rejected" && <button className="link-btn" name="action" value="pending">Move back to waiting</button>}
+          <button className="btn" name="action" value="save">Save changes</button>
+          {m.status === "rejected" ? <button className="link-btn" name="action" value="show">Show it again</button> : <button className="link-btn" name="action" value="hide">Hide it</button>}
           <button className="link-btn danger" name="action" value="delete">Delete for good</button>
         </div>
       </form>
@@ -79,7 +76,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
     const wrong = (await searchParams).wrong;
     return (
       <div className="wrap narrow">
-        <h1 className="page-title">Review memories</h1>
+        <h1 className="page-title">Manage what the family shares</h1>
         <form action={login} className="share">
           <label className="lab">Password<input className="field" type="password" name="password" autoComplete="current-password" required /></label>
           {wrong && <p className="error">That password isn&apos;t right.</p>}
@@ -90,14 +87,13 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
   }
   const all = hasStore() ? await allMemories() : [];
   const groups: [string, Memory[]][] = [
-    ["Waiting for you", all.filter((m) => m.status === "pending")],
-    ["Showing in the app", all.filter((m) => m.status === "approved")],
-    ["Not shown", all.filter((m) => m.status === "rejected")],
+    ["Showing in the app", all.filter((m) => m.status !== "rejected")],
+    ["Hidden", all.filter((m) => m.status === "rejected")],
   ];
   return (
     <div className="wrap narrow">
-      <h1 className="page-title">Review memories</h1>
-      <p className="lede">Nothing appears in the app until you approve it. You can fix the wording first.</p>
+      <h1 className="page-title">Manage what the family shares</h1>
+      <p className="lede">Memories and details show in the app as soon as they&apos;re shared. Here you can fix the wording, change who they&apos;re about, hide them or delete them.</p>
       <form action={logout}><button className="link-btn">Sign out</button></form>
       {groups.map(([h, list]) => (
         <section key={h} className="section">

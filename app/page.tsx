@@ -21,6 +21,16 @@ export default function Home() {
         <Legend />
       </div>
       <Tree t={t} />
+      <div className="contribute">
+        <div>
+          <h2>Know something the tree doesn&apos;t?</h2>
+          <p>Add a birthday, a hometown, a marriage or a correction about anyone in the family, including yourself. Or share a story you remember.</p>
+        </div>
+        <div className="row">
+          <Link href="/add" className="btn">Add details</Link>
+          <Link href="/share" className="btn ghost">Share a memory</Link>
+        </div>
+      </div>
       <div className="paths">
         <Link href="/coming-to-america"><h2>Coming to America</h2><p>{immigrants.length} ancestors crossed the ocean between the 1890s and 1913. Who came, from where, and when.</p></Link>
         <Link href="/stories"><h2>Stories</h2><p>{stories.map((s) => s.title).join(" and ")}, in their own words.</p></Link>
