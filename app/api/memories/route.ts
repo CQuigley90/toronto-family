@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { saveMemory, hasStore, newEditKey, hashKey, type Memory, type Media } from "@/lib/memories";
 import { by } from "@/lib/data";
+import { notifyFamily } from "@/lib/notify";
 
 /* Receives a memory from the Share page. It shows in the app right away. */
 
@@ -40,5 +41,6 @@ export async function POST(request: Request) {
   m.editKeyHash = hashKey(editKey);
   await saveMemory(m);
   revalidatePath("/", "layout");
+  after(() => notifyFamily(m).catch(() => {}));
   return NextResponse.json({ ok: true, id, editKey, about: m.about });
 }

@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/admin";
 export async function GET(request: Request) {
   const p = new URL(request.url).searchParams.get("p") ?? "";
   const id = p.match(/^media\/([a-f0-9-]{36})\//)?.[1];
-  if (!id) return new Response("Not found", { status: 404 });
+  if (!id || p.includes("..")) return new Response("Not found", { status: 404 });
   const admin = await isAdmin();
   if (!admin) {
     const m = await getMemory(id);

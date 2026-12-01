@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Welcome } from "./Who";
+import { NotifyPrompt } from "./Notify";
 
 /** The card floating over the tree: title, a line about the family, the key and the buttons. Folds away. */
 export function IntroCard({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export function IntroCard({ title, children }: { title: React.ReactNode; childre
       </div>
       {open && <div className="intro-body">{children}</div>}
       <Welcome />
+      <NotifyPrompt />
     </div>
   );
 }
