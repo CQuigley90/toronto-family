@@ -483,3 +483,17 @@ a.mini:hover { border-color: var(--tile); color: var(--ink); }
   .tree-view.has-panel .tree-tools, .tree-view.has-panel .tree-intro { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tree-panel { animation: none; } }
+
+/* Header on phones: one row (name on the left, you and Share on the right), then the menu */
+.hello-dot { display: none; }
+@media (max-width: 760px) {
+  .top-in { flex-wrap: wrap; column-gap: 10px; row-gap: 4px; padding: 8px 14px 4px; }
+  .brand { font-size: 17px; gap: 8px; min-width: 0; }
+  .brand svg { width: 24px; height: 24px; flex: none; }
+  .top-end { gap: 8px; }
+  .hello-full, .share-more { display: none; }
+  .hello-dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tile-soft); color: var(--tile); font: 600 15px/1 var(--sans); text-transform: uppercase; }
+  .hello a { text-decoration: none; font-size: 13px; }
+  .share-btn { padding: 7px 12px; }
+}
+@media (max-width: 370px) { .brand { font-size: 15px; gap: 6px; } .brand svg { width: 20px; height: 20px; } .top-in { padding-left: 10px; padding-right: 10px; column-gap: 6px; } .hello a { font-size: 12px; } .share-btn { padding: 6px 10px; } }

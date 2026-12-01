@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="top-in">
             <Link href="/" className="brand"><Star size={28} />The Toronto Family</Link>
             <Nav />
-            <span className="top-end"><Hello /><Link href="/share" className="btn share-btn">Share a memory</Link></span>
+            <span className="top-end"><Hello /><Link href="/share" className="btn share-btn" aria-label="Share a memory">Share<span className="share-more"> a memory</span></Link></span>
           </div>
         </header>
         <HeaderHeight />

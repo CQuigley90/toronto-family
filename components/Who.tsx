@@ -74,7 +74,9 @@ export function Hello() {
   if (!ready) return <span className="hello" />;
   return (
     <span className="hello">
-      {me ? <Link href="/me" title="Change who you are">Hi, {me.name.split(" ")[0]}</Link> : <Link href="/me">Who are you?</Link>}
+      {me
+        ? <Link href="/me" title={`${me.name}: change who you are`} aria-label={`Hi, ${me.name.split(" ")[0]}. Change who you are`}><span className="hello-full">Hi, {me.name.split(" ")[0]}</span><span className="hello-dot" aria-hidden="true">{me.name.trim()[0]}</span></Link>
+        : <Link href="/me" aria-label="Who are you?"><span className="hello-full">Who are you?</span><span className="hello-dot" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3" /><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" /></svg></span></Link>}
     </span>
   );
 }
