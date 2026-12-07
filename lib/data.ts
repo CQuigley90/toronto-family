@@ -213,7 +213,7 @@ export const immigrants = people.filter((p) => p.immigrant).sort((a, b) => yearO
 
 /* ---------- Research still open (Raymond and Rose Marie's lines only) ---------- */
 
-const RESEARCH_IDS = ["afile-maita", "afile-hamway", "felice-ship", "hamway-ship", "geraci-name", "maita-1906", "sal-death", "sakey-parents", "dagrosa", "laino-baptism", "marsico-baptisms", "fiore-1792", "marsico-deaths"];
+const RESEARCH_IDS = ["afile-maita", "afile-hamway", "felice-ship", "hamway-ship", "geraci-name", "maita-1906", "sal-death", "sakey-parents", "dagrosa", "laino-baptism", "marsico-baptisms", "fiore-1792", "marsico-deaths", "hamway-relatives"];
 export const research = RESEARCH.filter((r) => RESEARCH_IDS.includes(r.id));
 
 /* ---------- Family stories ---------- */
