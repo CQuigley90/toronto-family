@@ -6,7 +6,7 @@ import { MemoryCard } from "@/components/MemoryCard";
 import { YouChip } from "@/components/YouChip";
 import { BackLink } from "@/components/BackLink";
 import { AdminLink } from "@/components/Admin";
-import { by, people, sideOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, years, familyGraph, STATUS_LABEL, STATUS_HELP, type Person } from "@/lib/data";
+import { by, people, sideOf, siblingsOf, familyOf, relation, bornText, parentsOf, childrenOf, spouseOf, lineOf, stories, years, familyGraph, STATUS_LABEL, STATUS_HELP, type Person } from "@/lib/data";
 
 export const revalidate = 60;
 export function generateStaticParams() { return people.map((p) => ({ id: p.id })); }
@@ -46,6 +46,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const married: Kin | undefined = fam ? fam.spouse : spouse ? { id: spouse.id, name: spouse.name } : undefined;
   const kids: Kin[] = fam ? fam.children.map((c) => ({ id: c.id, name: c.name, note: c.step ? "stepchild" : undefined })) : childrenOf(p.id).map((c: Person) => ({ id: c.id, name: c.name }));
 
+  const sibs: Kin[] = sideOf(p.id) === "down" ? [] : siblingsOf(p.id).map((x) => ({ id: x.id, name: x.name }));
   const line = p.line ? lineOf(p.line) : undefined;
   const own = stories.filter((s) => s.personId === p.id);
   const born = bornText(p);
@@ -85,6 +86,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           {parents.length > 0 && <div><h3>Parents</h3>{parents.map((k, i) => <Mini key={i} k={k} pic={k.id ? pics[k.id] : undefined} />)}</div>}
           {married && <div><h3>Married</h3><Mini k={married} pic={married.id ? pics[married.id] : undefined} /></div>}
           {kids.length > 0 && <div><h3>{kids.length > 1 ? "Children" : "Child"}</h3>{kids.map((k, i) => <Mini key={i} k={k} pic={k.id ? pics[k.id] : undefined} />)}</div>}
+          {sibs.length > 0 && <div><h3>{sibs.length > 1 ? "Brothers and sisters" : "Brother or sister"}</h3>{sibs.map((k, i) => <Mini key={i} k={k} pic={k.id ? pics[k.id] : undefined} />)}</div>}
         </div>
       </section>
 

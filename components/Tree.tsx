@@ -11,6 +11,7 @@ import { Star } from "./Star";
 const BOX_W = 204, BOX_H = 56;
 const MIN = 0.12, MAX = 1.6;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
+const first = (name: string) => (name.startsWith("Rose Marie") ? "Rose Marie" : name.split(" ")[0]);
 
 /*
  * The tree works like a map. Wheel or pinch to zoom (where you point), drag or swipe to move,
@@ -32,6 +33,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
   const [findOpen, setFindOpen] = useState(false);
   const [overview, setOverview] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [fan, setFan] = useState<string | null>(null);
   const { me } = useMe();
   const myId = me?.personId && g.p[me.personId] ? me.personId : null;
   const line = useMemo(() => (myId ? myLine(g, myId) : new Set<string>()), [g, myId]);
@@ -98,7 +100,8 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
   }, [t, glide]);
 
   const goTo = useCallback((id: string) => {
-    const b = t.boxes.find((x) => x.id === id);
+    // A brother or sister isn't a tile of their own: go to the ancestor they sit behind.
+    const b = t.boxes.find((x) => x.id === id) ?? t.boxes.find((x) => x.id === cards[id]?.sibOf);
     if (!b) return;
     setOverview(false);
     const el = view.current, zz = Math.max(v.current.z, 0.85);
@@ -107,9 +110,9 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
     // Leave room for the panel: on a computer it sits on the right, on a phone along the bottom.
     const sx = narrow ? el.clientWidth / 2 : (el.clientWidth - 400) / 2, sy = narrow ? el.clientHeight * 0.22 : el.clientHeight / 2;
     glide(sx - (b.x + BOX_W / 2) * zz, sy - (b.y + BOX_H / 2) * zz, zz);
-    setFlash(id);
+    setFlash(b.id);
     setTimeout(() => setFlash(null), 2600);
-  }, [t, lookAt]);
+  }, [t, lookAt, cards]);
 
   // Coming back to the tree puts you where you left it; otherwise open on Raymond and Rose Marie.
   useEffect(() => {
@@ -156,7 +159,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
 
   // Drag with mouse, finger or pen; two fingers pinch.
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest(".tree-tools, .tree-intro, .tree-panel")) return;
+    if ((e.target as HTMLElement).closest(".tree-tools, .tree-intro, .tree-panel, .tsibs")) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (anim.current) cancelAnimationFrame(anim.current);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -196,11 +199,11 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
       const [p] = [...pointers.current.values()];
       gesture.current = { moved: true, sx: p.x, sy: p.y, vx: v.current.x, vy: v.current.y };
     } else if (pointers.current.size === 0) {
-      if (gesture.current && !gesture.current.moved && !(e.target as HTMLElement).closest(".tbox")) closePanel();
+      if (gesture.current && !gesture.current.moved && !(e.target as HTMLElement).closest(".tbox, .tsib, .tsibs")) { closePanel(); setFan(null); }
       gesture.current = null; setGrabbing(false); setTimeout(() => { suppressClick.current = false; }, 0); }
   };
   const open = (id: string, move = true) => {
-    setSel(id);
+    setSel(id); setFan(null);
     if (move) goTo(id);
     try { window.history.replaceState(null, "", `/?p=${id}`); sessionStorage.setItem("tf_back", `/?p=${id}`); } catch { /* ignore */ }
   };
@@ -236,8 +239,10 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (s.length < 2) return [];
-    return t.boxes.filter((b) => !b.ghost && b.name.toLowerCase().includes(s)).slice(0, 8);
-  }, [q, t]);
+    const tiles = t.boxes.filter((b) => !b.ghost).map((b) => ({ id: b.id, name: b.name, title: b.title }));
+    const sibs = Object.values(cards).filter((c) => c.sibOf).map((c) => ({ id: c.id, name: c.name, title: c.relation }));
+    return [...tiles, ...sibs].filter((b) => b.name.toLowerCase().includes(s)).slice(0, 8);
+  }, [q, t, cards]);
 
   const zoomBtn = (f: number) => {
     const el = view.current!;
@@ -261,9 +266,11 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
           // Light up the path from you to Raymond and Rose Marie (everyone above them is all of ours).
           const mine = line.has(b.id) && b.x <= coupleX, isMe = b.id === myId;
           const rel = myId && !isMe ? relationTo(g, myId, b.id) : null;
-          return (
+          const sibs = b.sibs ?? [];
+          const up = b.y + BOX_H + 60 + sibs.length * 44 > t.height && b.y > t.height / 2;
+          return (<span key={b.id}>
             <Link
-              key={b.id} href={`/people/${b.id}`} draggable={false} onClick={(e) => onTile(e, b.id)} aria-current={sel === b.id ? "true" : undefined}
+              href={`/people/${b.id}`} draggable={false} onClick={(e) => onTile(e, b.id)} aria-current={sel === b.id ? "true" : undefined}
               className={`tbox ${b.inlaw ? "inlaw" : `st-${b.status}`}${b.couple ? " couple" : ""}${mine ? " mine" : ""}${isMe ? " me" : ""}${flash === b.id ? " flash" : ""}${sel === b.id ? " sel" : ""}`}
               style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }} title={rel ? `${b.name}, ${rel}` : `${b.name}, ${b.title}`}
             >
@@ -274,7 +281,23 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
               </span>
               {isMe && <span className="you-badge">You</span>}
             </Link>
-          );
+            {sibs.length > 0 && (
+              <button
+                className={`tsib${fan === b.id ? " on" : ""}`} style={{ left: b.x + BOX_W - 46, top: b.y + BOX_H - 12 }} aria-expanded={fan === b.id}
+                onClick={() => setFan(fan === b.id ? null : b.id)} title={`${first(b.name)}'s brothers and sisters`} aria-label={`${sibs.length} ${sibs.length > 1 ? "brothers and sisters" : "brother or sister"} of ${b.name}`}
+              >+{sibs.length}</button>
+            )}
+            {fan === b.id && (
+              <div className="tsibs" style={up ? { left: b.x, bottom: t.height - b.y + 8 } : { left: b.x, top: b.y + BOX_H + 14 }} role="group" aria-label={`${first(b.name)}'s brothers and sisters`}>
+                <p>{first(b.name)}&apos;s brothers and sisters</p>
+                {sibs.map((s) => (
+                  <Link key={s.id} href={`/people/${s.id}`} draggable={false} className={`st-${s.status}`} onClick={(e) => onTile(e, s.id)}>
+                    <strong>{s.name}</strong>{s.sub && <em>{s.sub}</em>}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </span>);
         })}
       </div>
 
@@ -306,8 +329,8 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
           <button onClick={() => zoomBtn(1.3)} disabled={z >= MAX - 0.001} aria-label="Zoom in">+</button>
         </span>
       </div>
-      <p className="tree-help">Drag to move. Scroll or pinch to zoom. Click anyone to learn about them.</p>
-      {sel && cards[sel] && <Panel c={cards[sel]} rel={myId && myId !== sel ? relationTo(g, myId, sel) : null} isMe={myId === sel} inTree={(id) => t.boxes.some((b) => b.id === id && !b.ghost)} onPick={(id) => open(id)} onClose={closePanel} />}
+      <p className="tree-help">Drag to move. Scroll or pinch to zoom. Click anyone to learn about them. A small +3 on a tile opens their brothers and sisters.</p>
+      {sel && cards[sel] && <Panel c={cards[sel]} rel={myId && myId !== sel ? relationTo(g, myId, sel) : null} isMe={myId === sel} inTree={(id) => Boolean(cards[id]?.sibOf) || t.boxes.some((b) => b.id === id && !b.ghost)} onPick={(id) => open(id)} onClose={closePanel} />}
     </div>
   );
 }
@@ -343,10 +366,11 @@ function Panel({ c, rel, isMe, inTree, onPick, onClose }: { c: Card; rel: string
         {c.status && <><dt>How we know</dt><dd><span className={`dot st-${c.statusKey}`} />{c.status}</dd></>}
       </dl>}
       {c.facts.length > 0 && <ul className="panel-facts">{c.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>}
-      {(c.parents.length > 0 || c.spouse || c.children.length > 0) && <div className="panel-kin">
+      {(c.parents.length > 0 || c.spouse || c.children.length > 0 || c.siblings.length > 0) && <div className="panel-kin">
         {c.parents.length > 0 && <div><h3>Parents</h3>{c.parents.map(kin)}</div>}
         {c.spouse && <div><h3>Married</h3>{kin(c.spouse, 0)}</div>}
         {c.children.length > 0 && <div><h3>{c.children.length > 1 ? "Children" : "Child"}</h3>{c.children.map(kin)}</div>}
+        {c.siblings.length > 0 && <div><h3>{c.siblings.length > 1 ? "Brothers and sisters" : "Brother or sister"}</h3>{c.siblings.map(kin)}</div>}
       </div>}
       <div className="panel-actions">
         <Link href={`/people/${c.id}`} className="btn">{c.more > 0 ? `Everything about ${first}` : `Open ${first}'s page`}</Link>

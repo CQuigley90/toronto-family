@@ -35,7 +35,7 @@ function words(a: number, b: number, sex: "m" | "f" | undefined, half: boolean):
   }
   if (a === 1 && b === 1) return `${half ? "half-" : ""}${s("brother", "sister", "sibling")}`;
   if (a === 1) { const base = s("nephew", "niece", "nephew or niece"); return b === 2 ? base : b === 3 ? `grand${base}` : `${"great-".repeat(b - 3)}grand${base}`; }
-  if (b === 1) { const base = s("uncle", "aunt", "aunt or uncle"); return a === 2 ? base : a === 3 ? `great-${base}` : `${"great-".repeat(a - 2)}${base}`; }
+  if (b === 1) { const base = s("uncle", "aunt", "aunt or uncle"); return a === 2 ? base : a === 3 ? `great-${base}` : a === 4 ? `great-great-${base}` : `${ord(a - 2)} great-${base}`; }
   const degree = Math.min(a, b) - 1, removed = Math.abs(a - b);
   return `${ordWord(degree)} cousin${removed ? ` ${times(removed)} removed` : ""}`;
 }

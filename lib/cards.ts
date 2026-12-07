@@ -1,4 +1,4 @@
-import { by, people, familyOf, parentsOf, childrenOf, spouseOf, relation, bornText, years, lineOf, sideOf, STATUS_LABEL, type Person } from "./data";
+import { by, people, siblingsOf, familyOf, parentsOf, childrenOf, spouseOf, relation, bornText, years, lineOf, sideOf, STATUS_LABEL, type Person } from "./data";
 
 export type CardKin = { id?: string; name: string; note?: string };
 /** What the tree's side panel shows about someone, without leaving the tree. */
@@ -6,7 +6,7 @@ export type Card = {
   id: string; name: string; aka?: string; relation: string; years: string;
   born?: string; died?: string; came?: string; line?: { key: string; name: string };
   status?: string; statusKey: string; facts: string[]; more: number;
-  parents: CardKin[]; spouse?: CardKin; children: CardKin[]; portrait?: string;
+  parents: CardKin[]; spouse?: CardKin; children: CardKin[]; siblings: CardKin[]; sibOf?: string; portrait?: string;
 };
 
 export function cards(pics: Record<string, string>): Record<string, Card> {
@@ -28,6 +28,7 @@ export function cards(pics: Record<string, string>): Record<string, Card> {
       status: sideOf(p.id) !== "down" ? STATUS_LABEL[p.status] : undefined, statusKey: p.status,
       facts: p.facts.slice(0, 3), more: Math.max(0, p.facts.length - 3),
       parents, spouse, children: children.filter((c) => !c.id || by[c.id]), portrait: pics[p.id],
+      siblings: sideOf(p.id) === "down" ? [] : siblingsOf(p.id).map((x) => ({ id: x.id, name: x.name, note: years(x) || undefined })), sibOf: sideOf(p.id) === "sib" ? p.sibOf : undefined,
     };
   }
   return out;

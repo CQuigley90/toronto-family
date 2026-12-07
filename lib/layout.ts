@@ -1,4 +1,4 @@
-import { by, years, relation, COUPLE, KIN, kin, spouseRec, childLink, type Person, type Status } from "./data";
+import { by, years, relation, siblingsOf, sideOf, COUPLE, KIN, kin, spouseRec, childLink, type Person, type Status } from "./data";
 
 /* Tree layout: Raymond and Rose Marie in the middle column, their ancestors fanning out to the
    right (Raymond's above, Rose Marie's below) and their descendants to the left. */
@@ -8,6 +8,8 @@ export const BOX_W = 204, BOX_H = 56, COL = 244, ROW = 66, PAD = 24;
 export type TreeBox = {
   id: string; x: number; y: number; name: string; sub: string; title: string;
   status?: Status; immigrant?: string; couple?: boolean; ghost?: string; inlaw?: boolean; portrait?: string;
+  /** Brothers and sisters, kept off the tree until asked for. */
+  sibs?: { id: string; name: string; sub: string; status: Status }[];
 };
 export type TreePath = { d: string; dashed?: boolean; marriage?: boolean };
 export type TreeLayout = { boxes: TreeBox[]; paths: TreePath[]; width: number; height: number; medallion: { x: number; y: number } };
@@ -102,6 +104,7 @@ export function treeLayout(portraits: Record<string, string> = {}): TreeLayout {
       id: p.id, x: X(n.level), y: Y(n.y), name: p.name, sub: yrs, title: relation(p.id),
       status: p.status, immigrant: p.immigrant ? (p.immigrant.arrived?.match(/\d{4}/) ? `came ${/about/.test(p.immigrant.arrived) ? "c. " : ""}${p.immigrant.arrived.match(/\d{4}/)![0]}` : `from ${p.immigrant.from.replace(/ \(.*\)/, "")}`) : undefined,
       couple: p.id === COUPLE.husband || p.id === COUPLE.wife,
+      sibs: sideOf(p.id) === "down" ? undefined : siblingsOf(p.id).map((x) => ({ id: x.id, name: x.name, sub: years(x) || x.aka || "", status: x.status })),
     };
   }
 

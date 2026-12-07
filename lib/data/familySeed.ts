@@ -9,6 +9,9 @@ export type Person = {
   id: string; name: string; aka?: string;
   born?: string; bornPlace?: string; died?: string; diedPlace?: string;
   father?: string; mother?: string;
+  sex?: "m" | "f";
+  /** A brother or sister of this person in the direct line (not an ancestor themselves). */
+  sibOf?: string;
   status: Status; line?: string;
   immigrant?: { from: string; arrived?: string; note?: string };
   facts: string[];
@@ -36,7 +39,7 @@ export const LINES: Line[] = [
 
 const FS = (ark: string) => `https://www.familysearch.org/ark:/61903/1:1:${ark}`;
 
-export const PEOPLE: Person[] = [
+const DIRECT: Person[] = [
   { id: "collin", name: "Michael Collin Quigley", born: "1990", status: "family", father: "chris", mother: "robin", facts: ["Goes by Collin."] },
 
   /* ---------------- Dad's side ---------------- */
@@ -171,6 +174,89 @@ export const PEOPLE: Person[] = [
   { id: "roseh", name: "Rose Hamway (the elder)", born: "about 1860–1863", bornPlace: "Syria", died: "1928 or 1929", diedPlace: "Paterson, New Jersey", status: "confirmed", line: "hamway", immigrant: { from: "Syria" },
     facts: ["Joseph's mother; lived with him in Paterson in 1910 and 1920.", "Probably the Wardeh Hamway (Wardeh is Arabic for Rose) who died in Paterson in December 1929; she is not in the 1930 or later censuses.", "Her husband (Joseph's father) isn't named in any record found; Joseph's alien file (on order) may name him.", "Find a Grave has a Wurda Hamway, 1863–1928, at Laurel Grove Memorial Park, Totowa (section C), the cemetery where Joseph and Rose are buried (section D). The 1928 on the memorial and the December 1929 death index differ by a year."],
     sources: [{ label: "Death index: Wardeh Hamway, Paterson, Dec 1929", url: FS("8DLR-WZ2M") }, { label: "Find a Grave: Wurda Hamway", url: "https://www.findagrave.com/memorial/46803540" }] },
+];
+/*
+ * Brothers and sisters of the people in the direct line. Each one hangs off the ancestor they are a
+ * sibling of ("of") and gets that ancestor's parents. They are people like anyone else (their own page,
+ * facts and sources) but the tree draws only the direct line and tucks them behind each tile.
+ */
+type Sib = Omit<Person, "father" | "mother" | "status" | "facts" | "sibOf"> & { of: string; status?: Status; facts?: string[] };
+const MARSICO = "Marsico Nuovo, Potenza, Italy";
+const FELICE_1920 = "Named in his father's household in the 1920 census.";
+const SIBS: Sib[] = [
+  /* ---- Dad's side ---- */
+  { of: "chris", id: "sib-mike-quigley-jr", name: "John Michael \"Mike\" Quigley Jr.", sex: "m", facts: ["Named in his father's 2018 obituary."] },
+  { of: "chris", id: "sib-mary-colette-quigley", name: "Mary Colette Quigley", sex: "f", facts: ["Named in her father's 2018 obituary."] },
+  { of: "chris", id: "sib-daniel-quigley", name: "Daniel Patrick Quigley", sex: "m", facts: ["Named in his father's 2018 obituary."] },
+  { of: "chris", id: "sib-thomas-quigley", name: "Thomas More Quigley", sex: "m", died: "2006", facts: ["Named in his father's 2018 obituary as having died in 2006."] },
+  { of: "chris", id: "sib-patrick-quigley", name: "Patrick Albert Quigley", sex: "m", facts: ["Named in his father's 2018 obituary."] },
+  { of: "chris", id: "sib-kevin-quigley", name: "Kevin Duffy Quigley", sex: "m", facts: ["Named in his father's 2018 obituary."] },
+  { of: "jmq", id: "sib-george-quigley-jr", name: "George Francis Quigley Jr.", sex: "m", born: "1929", died: "1992" },
+  { of: "jmq", id: "sib-margaret-quigley", name: "Margaret Patricia Quigley", aka: "Margaret Ryan", sex: "f", born: "1930", died: "2000" },
+  { of: "jmq", id: "sib-james-quigley", name: "James Edward Quigley", sex: "m", born: "1931", died: "1983" },
+  { of: "georgefq", id: "sib-ester-quigley", name: "Ester Quigley", sex: "f", born: "before 1900", facts: ["With her parents in her Keating grandparents' house in Waterbury, Connecticut, in the 1900 census."] },
+  { of: "georgefq", id: "sib-clifford-quigley", name: "Clifford Quigley", sex: "m", born: "before 1900", facts: ["With his parents in his Keating grandparents' house in Waterbury, Connecticut, in the 1900 census."] },
+
+  /* ---- Mom's side: Toronto, Maita, Geraci ---- */
+  { of: "raymond", id: "sib-elinor-toronto", name: "Elinor Mildred Toronto", sex: "f", born: "Dec 14, 1936", status: "family", facts: ["Clara and Sal's first child (Clara's memoir). As big sister she helped get baby Raymond's diapers and powder ready.", "\"Eleanor\" in the 1950 census in Garfield, New Jersey."] },
+  { of: "raymond", id: "sib-sal-toronto-jr", name: "Sal Toronto Jr.", sex: "m", status: "family", facts: ["Clara and Sal's youngest (Clara's memoir)."] },
+  { of: "salvatore", id: "sib-peter-toronto", name: "Peter Toronto", sex: "m", facts: [FELICE_1920, "With his brother Joe he ran the garment shop in Garfield where Sal met Clara (Clara's memoir)."] },
+  { of: "salvatore", id: "sib-anthony-toronto", name: "Anthony Toronto", sex: "m", facts: ["Named in his father's household in the 1920 census, where the name was written \"Ansbury.\""] },
+  { of: "salvatore", id: "sib-joseph-toronto", name: "Joseph Toronto", aka: "Joe", sex: "m", facts: [FELICE_1920, "With his brother Pete he ran the garment shop in Garfield where Sal met Clara (Clara's memoir)."] },
+  { of: "salvatore", id: "sib-frank-toronto", name: "Frank Toronto", sex: "m", facts: [FELICE_1920] },
+  { of: "salvatore", id: "sib-grace-toronto", name: "Grace Toronto", sex: "f", facts: ["Named in her father's household in the 1920 census.", "Grace is the English form of Grazia, her grandmother Maria Grazia Laino's name."] },
+  { of: "salvatore", id: "sib-concetta-toronto", name: "Concetta Toronto", sex: "f", facts: ["Named in her father's household in the 1920 census.", "She has the name of her mother's baby sister Concetta, who died in Marsico in 1881."] },
+  { of: "salvatore", id: "sib-vincent-toronto", name: "Vincent Toronto", sex: "m", facts: [FELICE_1920, "Still at home with his parents in Lodi in 1940."] },
+  { of: "clara", id: "sib-millie-maita", name: "Millie Maita", sex: "f", born: "1919", status: "family", facts: ["Clara's sister; godmother to Clara's son Raymond in 1940 (Clara's memoir)."] },
+  { of: "clara", id: "sib-nellie-maita", name: "Nellie Maita", sex: "f", born: "1923", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "clara", id: "sib-eleanor-maita", name: "Eleanor Maita", sex: "f", born: "1925", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "clara", id: "sib-jimmy-maita", name: "Jimmy Maita", sex: "m", born: "1927", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "clara", id: "sib-al-maita", name: "Al Maita", sex: "m", born: "1929", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "clara", id: "sib-bill-maita", name: "Bill Maita", sex: "m", born: "1931", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "clara", id: "sib-mootsy-maita", name: "Mootsy Maita", status: "family", facts: ["A nickname; named in Clara's memoir."] },
+  { of: "clara", id: "sib-rose-maita", name: "Rose Maita", sex: "f", status: "family", facts: ["Named in Clara's memoir."] },
+  { of: "charles", id: "sib-carmine-maita", name: "Carmine Maita", sex: "m", born: "about 1887", bornPlace: "Sicily, Italy", status: "family", facts: ["Charles's brother, ten years older; came to Passaic with the family in 1906 (Clara's memoir; Rosemarie).", "Probably the Carmello Maita, born 1888 in Italy, in the 1940 Passaic census with his wife Mary and daughters Josephine, Nellie and Mildred."] },
+  { of: "charles", id: "sib-nancy-maita", name: "Nancy Maita", sex: "f", bornPlace: "Sicily, Italy", status: "family", facts: ["Charles's sister; came to Passaic with the family in 1906 (Clara's memoir; Rosemarie)."] },
+  { of: "anna", id: "sib-peter-geraci", name: "Peter Geraci", sex: "m", status: "family", facts: ["Anna's brother, a barber in Passaic (Clara's memoir)."] },
+  { of: "felice", id: "sib-gianuario-taranto", name: "Gianuario di Taranto", sex: "m", born: "about 1849", bornPlace: MARSICO, died: "1892", facts: ["Vito and Maria Grazia's eldest known child, with his grandfather's name. Married Angela Maria Parente."] },
+  { of: "felice", id: "sib-maria-antonia-taranto", name: "Maria Antonia di Taranto", sex: "f", born: "about 1854", bornPlace: MARSICO, died: "1881", facts: ["Shares the name of her grandmother, Maria Antonia Spolidoro."] },
+  { of: "felice", id: "sib-luigi-taranto", name: "Luigi di Taranto", sex: "m", born: "about 1855", bornPlace: MARSICO, died: "1900", facts: ["Shares the name of his grandfather, Luigi Laino."] },
+  { of: "felice", id: "sib-giuseppe-taranto", name: "Giuseppe di Taranto", sex: "m", born: "1857", bornPlace: MARSICO, died: "Nov 19, 1896", diedPlace: "Boston, Massachusetts", facts: ["Baptized November 1, 1857. Married Mariantonia Fortunato in Marsico in January 1892.", "Died in Boston in 1896; probably the Giuseppe Taranto of Marsico who arrived in 1893, which would make him the first of the family in America, a few years ahead of Felice."] },
+  { of: "felice", id: "sib-angiolo-taranto", name: "Angiolo Raffaele di Taranto", sex: "m", born: "about 1864", bornPlace: MARSICO, facts: ["Married Maria Grazia di Taranto in 1888."] },
+  { of: "felice", id: "sib-vincenzo-taranto", name: "Vincenzo di Taranto", sex: "m", born: "about 1867", bornPlace: MARSICO, facts: ["Married Angiola Grieco in 1889."] },
+  { of: "carmela", id: "sib-michele-dagrosa", name: "Michele d'Agrosa", sex: "m", bornPlace: MARSICO, died: "1877", diedPlace: "Marsico Nuovo", facts: ["Died as a baby."] },
+  { of: "carmela", id: "sib-concetta-dagrosa", name: "Concetta d'Agrosa", sex: "f", bornPlace: MARSICO, died: "1881", diedPlace: "Marsico Nuovo", facts: ["Died as a baby. Carmela later named a daughter Concetta."] },
+  { of: "vito", id: "sib-angela-maria-taranto", name: "Angela Maria di Taranto", sex: "f", born: "about 1822", bornPlace: MARSICO, died: "1882", diedPlace: "Marsico Nuovo", facts: ["Married Giuseppe Pasquariello."], sources: [{ label: "Death, Marsico Nuovo, 1882", url: FS("X32F-G7YF") }] },
+  { of: "vito", id: "sib-rosaria-taranto", name: "Rosaria di Taranto", sex: "f", born: "about 1824", bornPlace: MARSICO, died: "1895", diedPlace: "Marsico Nuovo", facts: ["Married Francesco Tempone."], sources: [{ label: "Death, Marsico Nuovo, 1895", url: FS("X32F-LBNN") }] },
+  { of: "vito", id: "sib-francesco-taranto", name: "Francesco Antonio di Taranto", sex: "m", born: "about 1827", bornPlace: MARSICO, died: "1901", diedPlace: "Marsico Nuovo", facts: ["Married Maria Vincenza Ventre."], sources: [{ label: "Death, Marsico Nuovo, 1901", url: FS("X32F-RQJ5") }] },
+  { of: "vito", id: "sib-vincenzo-taranto-1832", name: "Vincenzo di Taranto", sex: "m", born: "about 1832", bornPlace: MARSICO, died: "1894", diedPlace: "Marsico Nuovo", facts: ["Married Maria Tarduzano."] },
+  { of: "vito", id: "sib-giuseppe-taranto-1835", name: "Giuseppe di Taranto", sex: "m", born: "about 1835", bornPlace: MARSICO, facts: ["Married Carmela Ciavelli in 1862."], sources: [{ label: "Marriage (church), 1862", url: FS("XQPP-P1SK") }] },
+  { of: "gianuario", id: "sib-vitalia-taranto", name: "Vitalia Taranto", sex: "f", born: "about 1783", bornPlace: MARSICO, died: "1862", diedPlace: "Marsico Nuovo", status: "probable", facts: ["Her death record calls her the daughter of Antonio and a Rosa, so she was probably Gianuario's older sister."] },
+  { of: "mariagrazia", id: "sib-giovanni-laino", name: "Giovanni Battista Laino", sex: "m", born: "1824", bornPlace: MARSICO, died: "1907", status: "probable", facts: ["In the Marsico parish index as a child of Luigi Laino and Maria Antonia Spolidoro."] },
+  { of: "mariagrazia", id: "sib-carolina-laino", name: "Maria Carolina Laino", sex: "f", born: "1834", bornPlace: MARSICO, status: "probable", facts: ["Baptized in 1834; in the Marsico parish index as a child of Luigi Laino and Maria Antonia Spolidoro."] },
+  { of: "mariagrazia", id: "sib-agata-laino", name: "Maria Agata Laino", sex: "f", born: "about 1847", bornPlace: MARSICO, died: "1898", status: "probable", facts: ["Records name her as a daughter of Luigi Laino and Maria Antonia Spolidoro."] },
+  { of: "mariagrazia", id: "sib-filomena-laino", name: "Maria Filomena Laino", sex: "f", born: "1849", bornPlace: MARSICO, status: "probable", facts: ["Baptized in 1849; in the Marsico parish index as a child of Luigi Laino and Maria Antonia Spolidoro."] },
+
+  /* ---- Mom's side: Hamway, Sakey ---- */
+  { of: "rosemarie", id: "sib-joseph-hamway", name: "Joseph George Hamway", sex: "m", born: "1943", died: "2010", facts: ["With his sister Rose Marie in the 1950 census in Somerville, Massachusetts.", "His 2010 obituary names his parents, George and Anne."] },
+  { of: "georgeh", id: "sib-helen-hamway", name: "Helen Hamway", sex: "f", bornPlace: "Paterson, New Jersey", facts: ["Joseph and Rose's daughter; still at home with her parents in Paterson in 1940 and 1950."] },
+  { of: "georgeh", id: "sib-addy-hamway", name: "Addy Hamway", bornPlace: "Paterson, New Jersey", facts: ["Named among Joseph and Rose's children in Paterson."] },
+  { of: "georgeh", id: "sib-louis-hamway", name: "Louis Hamway", sex: "m", bornPlace: "Paterson, New Jersey", facts: ["Named among Joseph and Rose's children in Paterson."] },
+  { of: "anne", id: "sib-haida-sakey", name: "Haida Sakey", aka: "Mrs. Mabardy", sex: "f", born: "about 1912", bornPlace: "Damascus, Syria", facts: ["Louis and Rose's first child. She crossed to Ellis Island at nine months old in April 1913."] },
+  { of: "anne", id: "sib-mary-sakey", name: "Mary Sakey", sex: "f", died: "Dec 1969", diedPlace: "Boston, Massachusetts", facts: ["Her Boston Herald obituary of December 9, 1969, names her mother as Rose Razook and her sister as Mrs. Anne Hamway."] },
+  { of: "anne", id: "sib-charles-sakey", name: "Charles Louis Sakey", sex: "m", born: "Jul 1, 1918", bornPlace: "Brooklyn, New York", died: "Feb 8, 1991", facts: ["Born while the family lived in Brooklyn. A veteran; buried at Mount Auburn Cemetery, Cambridge, Massachusetts."], sources: [{ label: "Find a Grave: Charles Louis Sakey", url: "https://www.findagrave.com/memorial/210747956" }] },
+  { of: "anne", id: "sib-lillian-sakey", name: "Lillian Sakey", aka: "Lilly", sex: "f", born: "Aug 2, 1922", bornPlace: "Boston, Massachusetts", died: "1976", facts: ["Probably named for her grandmother Lillie. Buried at Fairview Cemetery, Boston; her stone reads \"I am the resurrection and the life.\""], sources: [{ label: "Find a Grave: Lillian L. Sakey", url: "https://www.findagrave.com/memorial/215028798" }] },
+  { of: "anne", id: "sib-amelia-sakey", name: "Amelia Sakey", aka: "Mrs. Arbeely", sex: "f", born: "Feb 24, 1924", bornPlace: "Boston, Massachusetts", died: "1977", facts: ["Her Boston Herald obituary of September 28, 1977, names her sister as Mrs. George Hamway."] },
+  { of: "louis", id: "sib-george-sakey", name: "George Sakey", aka: "George Hanna Sakey", sex: "m", born: "Mar 1885", bornPlace: "Damascus, Syria", facts: ["Crossed with Louis in April 1913, on the same page of the Polonia's passenger list, with his wife Badriah (later Beatrice, born an Arbeeny) and their baby.", "With Louis he owned a good deal of property at Revere Beach, and the brothers gave a house to an orphanage in Damascus (Rosemarie).", "His middle name, Hanna, is his father's name: Arabic for John."] },
+  { of: "louis", id: "sib-alice-sakey", name: "Alice Sakey", aka: "Mrs. Iash", sex: "f", born: "about 1898", bornPlace: "Syria", status: "probable", facts: ["Married Tony (Antony) Iash; their son Gabriel was born in Boston in 1916.", "Rosemarie remembers Louis and George's sister, Mrs. Iash, living in the same building on Hudson Street in Boston. In 1930 the Iash family is on the census page before John and Lillie Sakey."] },
+  { of: "louis", id: "sib-anthony-sakey", name: "Fr. Anthony John Sakey", aka: "born Antoun Hanna Sakey", sex: "m", born: "Apr 1, 1898", bornPlace: "Damascus, Syria", died: "May 1989", diedPlace: "Arlington, Massachusetts",
+    facts: ["The youngest brother, and the first of the family in America: he landed in New York on April 18, 1912, at fourteen, on the La Bretagne with an older cousin, George Dolabany. His parents and the others followed a year later.", "Worked in his father's fruit store in Boston's South End with Louis and George, and became a confectioner.", "Went back to Damascus in 1924 to marry Christine Nahat. Their first son was born in Marseilles on the way home; unable to land at New York, they lived in Havana, Cuba, keeping a grocery and sweet shop, until 1928.", "A chanter at St. John of Damascus in Boston, he was ordained an Orthodox priest in Brooklyn in 1937 and took the name Anthony. His first parish was St. George's in Paterson, New Jersey (1937–1941): the Hamways' town, in the years his niece Anne married George Hamway.", "Later served parishes in Pennsylvania, Ohio, Indiana and Michigan, came home to Boston in 1965, and is buried at Fairview Cemetery with his wife."],
+    sources: [{ label: "Find a Grave: Archpriest Anthony John Sakey (biography)", url: "https://www.findagrave.com/memorial/221457248" }] },
+];
+const direct: Record<string, Person> = Object.fromEntries(DIRECT.map((p) => [p.id, p]));
+export const PEOPLE: Person[] = [
+  ...DIRECT,
+  ...SIBS.map(({ of, status, facts, ...s }): Person => ({ ...s, sibOf: of, father: direct[of].father, mother: direct[of].mother, status: status ?? "confirmed", facts: facts ?? [] })),
 ];
 
 /** Records requested and research still open. */

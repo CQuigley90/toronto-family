@@ -100,7 +100,7 @@ const all = [...PEOPLE.map((p) => ({ ...p, ...(OVERRIDES[p.id] ?? {}) })), ...KI
 const byAll = Object.fromEntries(all.map((p) => [p.id, p]));
 
 /** Each ancestor's side (Raymond's or Rose Marie's) and generations up from them. */
-type Rel = { side: "raymond" | "rosemarie" | "both" | "down"; depth: number; male: boolean };
+type Rel = { side: "raymond" | "rosemarie" | "both" | "down" | "sib"; depth: number; male: boolean; of?: string };
 const rel: Record<string, Rel> = {
   raymond: { side: "raymond", depth: 0, male: true },
   rosemarie: { side: "rosemarie", depth: 0, male: false },
@@ -115,6 +115,8 @@ const climb = (id: string, side: "raymond" | "rosemarie", depth: number) => {
 };
 climb("raymond", "raymond", 0);
 climb("rosemarie", "rosemarie", 0);
+// Brothers and sisters of Raymond, Rose Marie and their ancestors: in the app, but beside the tree's direct line.
+all.forEach((p) => { const of = p.sibOf && rel[p.sibOf]; if (of && of.side !== "down" && !rel[p.id]) rel[p.id] = { side: "sib", depth: of.depth, male: p.sex === "m", of: p.sibOf }; });
 const downDepth = (k: Kin): number => (k.parent === "couple" ? 1 : downDepth(kin[k.parent]) + 1);
 KIN.forEach((k) => { rel[k.id] = { side: "down", depth: -downDepth(k), male: k.sex === "m" }; });
 SPOUSES.forEach((x) => { rel[x.id] = { side: "down", depth: rel[x.of].depth, male: x.sex === "m" }; });
@@ -144,6 +146,10 @@ export function relation(id: string) {
   if (!r) return "";
   if (id === "raymond") return "Rose Marie's husband";
   if (id === "rosemarie") return "Raymond's wife";
+  if (r.side === "sib") {
+    const who = r.of === "rosemarie" ? "Rose Marie" : by[r.of!].name.replace(/^Fr\. /, "").split(" ")[0];
+    return `${who}'s ${by[id].sex === "m" ? "brother" : by[id].sex === "f" ? "sister" : "brother or sister"}`;
+  }
   if (r.side === "down") {
     const sp = spouseRec[id];
     if (sp) return `${by[sp.of].name.split(" ")[0]}'s ${sp.sex === "m" ? "husband" : "wife"}`;
@@ -161,6 +167,14 @@ export function relation(id: string) {
   return r.depth === 1 ? `${who} ${base}` : `${who} ${great(r.depth)}${base}`;
 }
 export const sideOf = (id: string) => rel[id]?.side;
+/** Brothers and sisters: an ancestor's own, or (for one of them) the ancestor and the others. */
+export function siblingsOf(id: string): Person[] {
+  const of = by[id]?.sibOf;
+  const rest = people.filter((p) => p.id !== id && rel[p.id]?.side === "sib" && p.sibOf === (of ?? id));
+  return of && by[of] ? [by[of], ...rest] : rest;
+}
+/** Which family a brother or sister belongs to. */
+export const sibSide = (id: string) => (rel[id]?.of ? rel[rel[id].of!]?.side : undefined);
 export const generation = (id: string) => rel[id]?.depth ?? 0;
 
 export function parentsOf(p: Person) { return [p.father, p.mother].map((x) => (x ? by[x] : undefined)); }
@@ -266,7 +280,7 @@ export function familyGraph(): Graph {
   const g: Graph = { p: {}, s: {}, sp: { raymond: "rosemarie", rosemarie: "raymond" }, n: {}, step: {}, op: {} };
   for (const p of people) {
     g.p[p.id] = [p.father && by[p.father] ? p.father : undefined, p.mother && by[p.mother] ? p.mother : undefined];
-    g.s[p.id] = kin[p.id]?.sex ?? spouseRec[p.id]?.sex ?? (rel[p.id] && rel[p.id].side !== "down" ? (rel[p.id].male ? "m" : "f") : undefined);
+    g.s[p.id] = kin[p.id]?.sex ?? spouseRec[p.id]?.sex ?? (rel[p.id]?.side === "sib" ? p.sex : rel[p.id] && rel[p.id].side !== "down" ? (rel[p.id].male ? "m" : "f") : undefined);
     g.n[p.id] = p.name;
   }
   for (const x of SPOUSES) { g.sp[x.id] = x.of; g.sp[x.of] = x.id; }
