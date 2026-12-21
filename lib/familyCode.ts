@@ -1,6 +1,6 @@
 /* The family code: one word that lets someone into the app, remembered on their device for a year. */
 
-export const FAMILY_COOKIE = "tf_family";
+export const FAMILY_COOKIE = "qf_family";
 export const normalizeCode = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** The cookie value for the current code (changes when the code changes, which signs everyone out). */

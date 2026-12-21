@@ -13,18 +13,18 @@ import { Chrome, HeaderHeight } from "@/components/Chrome";
 import { RouteMemory } from "@/components/BackLink";
 import { ServiceWorker } from "@/components/Notify";
 
-const DESCRIPTION = "Raymond and Rose Marie Toronto's family tree, from Marsico Nuovo, Sicily and Damascus to today. Explore the family, read the stories and share your own memories.";
+const DESCRIPTION = "Mike and Esther Quigley's family tree, from Ireland to Chicago and Tucson. Explore the family, read the stories and share your own memories.";
 export const metadata: Metadata = {
-  metadataBase: new URL("https://toronto-family.vercel.app"),
-  title: { default: "The Toronto Family", template: "%s · The Toronto Family" },
+  metadataBase: new URL("https://quigley-family.vercel.app"),
+  title: { default: "The Quigley Family", template: "%s · The Quigley Family" },
   description: DESCRIPTION,
-  applicationName: "The Toronto Family",
-  openGraph: { type: "website", siteName: "The Toronto Family", title: "The Toronto Family", description: DESCRIPTION, url: "/" },
-  twitter: { card: "summary_large_image", title: "The Toronto Family", description: DESCRIPTION },
+  applicationName: "The Quigley Family",
+  openGraph: { type: "website", siteName: "The Quigley Family", title: "The Quigley Family", description: DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image", title: "The Quigley Family", description: DESCRIPTION },
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Toronto", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Quigley", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { themeColor: "#9b2c3c", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#1f5a43", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Chrome>
         <header className="top">
           <div className="top-in">
-            <Link href="/" className="brand"><Star size={28} />The Toronto Family</Link>
+            <Link href="/" className="brand"><Star size={28} />The Quigley Family</Link>
             <Nav />
             <span className="top-end"><Hello /><Link href="/share" className="btn share-btn" aria-label="Share a memory">Share<span className="share-more"> a memory</span></Link></span>
           </div>
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Chrome hideOn={["/welcome", "/"]}>
         <footer className="foot">
           <div className="wrap">
-            <span>Made for the family, Christmas 2026. <Link href="/about">About this app and the family star</Link></span>
+            <span>Made for the family, Christmas 2026. <Link href="/about">About this app and the family knot</Link></span>
             <span>Every person and fact is marked with how sure we are. <Link href="/research#key">What the colors mean</Link></span>
           </div>
         </footer>

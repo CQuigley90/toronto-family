@@ -73,7 +73,7 @@ export function WhoPicker({ options, onDone, goBack }: { options: Identity[]; on
       ) : (
         <form className="who-other" onSubmit={(e) => { e.preventDefault(); if (name.trim() && rel.trim()) pick({ name: name.trim(), relation: rel.trim() }); }}>
           <label>Your name<input className="field" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></label>
-          <label>How you&apos;re related<input className="field" value={rel} onChange={(e) => setRel(e.target.value)} placeholder="For example: Raymond's niece, or Ryan's father-in-law" required /></label>
+          <label>How you&apos;re related<input className="field" value={rel} onChange={(e) => setRel(e.target.value)} placeholder="For example: Mike's nephew, or Dan's daughter" required /></label>
           <div className="row"><button className="btn" type="submit">Continue</button><button type="button" className="link-btn" onClick={() => setOther(false)}>Back to the list</button></div>
         </form>
       )}

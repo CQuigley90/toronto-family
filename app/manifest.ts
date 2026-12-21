@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "The Toronto Family",
-    short_name: "Toronto",
-    description: "Raymond and Rose Marie Toronto's family tree, stories and the journeys that brought the family to America.",
+    name: "The Quigley Family",
+    short_name: "Quigley",
+    description: "Mike and Esther Quigley's family tree, stories and the journeys that brought the family to America.",
     start_url: "/",
     display: "standalone",
     background_color: "#f6f7f4",
-    theme_color: "#9b2c3c",
+    theme_color: "#1f5a43",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

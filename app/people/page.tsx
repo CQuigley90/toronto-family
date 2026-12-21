@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Everyone" };
 
 export default function People() {
   const order = (a: string, b: string) => generation(a) - generation(b);
-  const side = (s: "raymond" | "rosemarie") => people.filter((p) => sideOf(p.id) === s && p.id !== (s === "raymond" ? "raymond" : "rosemarie")).sort((a, b) => order(a.id, b.id));
-  const sibs = (s: "raymond" | "rosemarie") => people.filter((p) => sideOf(p.id) === "sib" && sibSide(p.id) === s).sort((a, b) => order(a.id, b.id));
+  const side = (s: "jmq" | "esther") => people.filter((p) => sideOf(p.id) === s && p.id !== (s === "jmq" ? "jmq" : "esther")).sort((a, b) => order(a.id, b.id));
+  const sibs = (s: "jmq" | "esther") => people.filter((p) => sideOf(p.id) === "sib" && sibSide(p.id) === s).sort((a, b) => order(a.id, b.id));
   const families = KIN.filter((k) => k.parent === "couple").map((c) => {
     const under = (id: string): string[] => KIN.filter((k) => k.parent === id).flatMap((k) => [k.id, ...(k.spouse ? [k.spouse] : []), ...under(k.id)]);
     return { head: by[c.id], rest: [...(c.spouse ? [c.spouse] : []), ...under(c.id)].map((id) => by[id]) };
@@ -22,25 +22,25 @@ export default function People() {
       <div id="everyone">
       <div className="side-cols">
         <section data-group>
-          <h2>Raymond&apos;s family</h2>
-          <PersonList list={[by.raymond, ...side("raymond")]} />
+          <h2>Mike&apos;s family</h2>
+          <PersonList list={[by.jmq, ...side("jmq")]} />
         </section>
         <section data-group>
-          <h2>Rose Marie&apos;s family</h2>
-          <PersonList list={[by.rosemarie, ...side("rosemarie")]} />
+          <h2>Esther&apos;s family</h2>
+          <PersonList list={[by.esther, ...side("esther")]} />
         </section>
       </div>
       <section className="section" data-group>
         <h2>Brothers and sisters</h2>
-        <p className="muted small">The brothers and sisters of Raymond, Rose Marie and their ancestors: our aunts, uncles and great-uncles, back to the 1780s.</p>
+        <p className="muted small">The brothers and sisters of Mike, Esther and their ancestors: our great-aunts and great-uncles, back to the 1840s.</p>
         <div className="side-cols">
           <section data-group>
-            <h2>On Raymond&apos;s side</h2>
-            <PersonList list={sibs("raymond")} />
+            <h2>On Mike&apos;s side</h2>
+            <PersonList list={sibs("jmq")} />
           </section>
           <section data-group>
-            <h2>On Rose Marie&apos;s side</h2>
-            <PersonList list={sibs("rosemarie")} />
+            <h2>On Esther&apos;s side</h2>
+            <PersonList list={sibs("esther")} />
           </section>
         </div>
       </section>

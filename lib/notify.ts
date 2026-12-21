@@ -105,7 +105,7 @@ async function pushAll(m: Memory, msg: { title: string; body: string; url: strin
 async function emailCollin(m: Memory, msg: { title: string; body: string; url: string }) {
   const key = process.env.RESEND_API_KEY, to = process.env.ADMIN_EMAIL;
   if (!key || !to) return;
-  const site = process.env.SITE_URL || "https://toronto-family.vercel.app";
+  const site = process.env.SITE_URL || "https://quigley-family.vercel.app";
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   const html = `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#1c2433">
     <p style="margin:0 0 6px;font-size:18px"><strong>${esc(msg.title)}</strong></p>
@@ -116,6 +116,6 @@ async function emailCollin(m: Memory, msg: { title: string; body: string; url: s
     <p><a href="${site}${msg.url}" style="color:#9b2c3c">See it in the app</a> &nbsp;·&nbsp; <a href="${site}/review" style="color:#9b2c3c">Edit, hide or delete it</a></p></div>`;
   await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM || "The Toronto Family <onboarding@resend.dev>", to: [to], subject: msg.title, html }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM || "The Quigley Family <onboarding@resend.dev>", to: [to], subject: msg.title, html }),
   });
 }

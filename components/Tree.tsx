@@ -11,7 +11,7 @@ import { Star } from "./Star";
 const BOX_W = 204, BOX_H = 56;
 const MIN = 0.12, MAX = 1.6;
 const clamp = (z: number) => Math.min(MAX, Math.max(MIN, z));
-const first = (name: string) => (name.startsWith("Rose Marie") ? "Rose Marie" : name.split(" ")[0]);
+const first = (name: string) => name.split(" ")[0];
 
 /*
  * The tree works like a map. Wheel or pinch to zoom (where you point), drag or swipe to move,
@@ -37,7 +37,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
   const { me } = useMe();
   const myId = me?.personId && g.p[me.personId] ? me.personId : null;
   const line = useMemo(() => (myId ? myLine(g, myId) : new Set<string>()), [g, myId]);
-  const coupleX = useMemo(() => t.boxes.find((b) => b.id === "raymond")?.x ?? 0, [t]);
+  const coupleX = useMemo(() => t.boxes.find((b) => b.id === "jmq")?.x ?? 0, [t]);
 
   /** Keep at least part of the tree on screen. */
   const bound = useCallback((x: number, y: number, zz: number) => {
@@ -88,7 +88,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
 
   const center = useCallback((ms?: number) => {
     const narrow = window.innerWidth < 700;
-    const ray = t.boxes.find((b) => b.id === "raymond");
+    const ray = t.boxes.find((b) => b.id === "jmq");
     lookAt((ray?.x ?? t.medallion.x) + BOX_W / 2 - (narrow ? 0 : 250), t.medallion.y, narrow ? 0.62 : 0.85, ms);
   }, [t, lookAt]);
 
@@ -114,7 +114,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
     setTimeout(() => setFlash(null), 2600);
   }, [t, lookAt, cards]);
 
-  // Coming back to the tree puts you where you left it; otherwise open on Raymond and Rose Marie.
+  // Coming back to the tree puts you where you left it; otherwise open on Mike and Esther.
   useEffect(() => {
     let saved: { x: number; y: number; z: number } | null = null;
     try { saved = JSON.parse(sessionStorage.getItem("tf_view") || "null"); } catch { /* ignore */ }
@@ -263,7 +263,7 @@ export function Tree({ t, g, cards, children }: { t: TreeLayout; g: Graph; cards
         <div className="tree-medallion" style={{ left: t.medallion.x - 22, top: t.medallion.y - 22 }} aria-hidden="true"><Star size={44} /></div>
         {t.boxes.map((b) => {
           if (b.ghost) return <div key={b.id} className="tbox ghost" style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }}>{b.name}</div>;
-          // Light up the path from you to Raymond and Rose Marie (everyone above them is all of ours).
+          // Light up the path from you to Mike and Esther (everyone above them is all of ours).
           const mine = line.has(b.id) && b.x <= coupleX, isMe = b.id === myId;
           const rel = myId && !isMe ? relationTo(g, myId, b.id) : null;
           const sibs = b.sibs ?? [];

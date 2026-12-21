@@ -8,22 +8,20 @@ export default function About() {
   return (
     <div className="wrap narrow">
       <h1 className="page-title">About this app</h1>
-      <p className="lede">Made for the Toronto family for Christmas 2026, from the research Collin has been doing into where we come from.</p>
+      <p className="lede">Made for the Quigley family, from the research Collin has been doing into where we come from.</p>
 
       <section className="section about-star">
         <Star size={120} />
         <div>
-          <h2>The family star</h2>
+          <h2>The family knot</h2>
           <p>
-            The mark on this app brings together the two places Raymond and Rose Marie&apos;s families came from. The eight-pointed star,
-            made of two overlapping squares, is one of the oldest patterns in Islamic tilework and can be seen in the Great Mosque of
-            Damascus, the city Rose Marie&apos;s grandparents left. Star patterns cut from coloured marble also cover the floors of
-            medieval churches in Italy, the faith Raymond&apos;s grandparents carried from Marsico Nuovo and Sicily.
+            The mark on this app is a trinity knot, one unbroken line woven into three corners. It is one of the oldest patterns in
+            Irish art, carved on stone crosses and drawn in the Book of Kells, and nearly every branch of Mike and Esther&apos;s
+            families leads back to Ireland: the Quigleys, Keatings, Fitzgeralds, Fallons and Mulcahys.
           </p>
           <p>
-            The blue is the blue of Damascene tile. The red is pomegranate: a fruit grown on both sides of the Mediterranean and,
-            in both places, a sign of a large family and good fortune. In southern Italy there is even a <i>Madonna del Granato</i>,
-            the Madonna of the Pomegranate, at Paestum near Salerno.
+            The green is for Ireland. The copper is the color of the Sonoran desert at sunset, for Tucson, where Mike and Esther
+            brought the family from Chicago.
           </p>
           <p className="muted small">It&apos;s a new design made for this app, not an old family crest. If the family has one, tell Collin.</p>
         </div>

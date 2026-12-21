@@ -8,7 +8,7 @@ type Ev = { year: number; approx: boolean; kind: "born" | "died" | "arrived"; p:
 
 const yearIn = (s?: string) => { const m = s?.match(/\b(1[6-9]\d\d|20\d\d)\b/); return m ? Number(m[1]) : null; };
 const approx = (s?: string) => /about|c\.|\?| or /.test(s ?? "");
-const place = (s?: string) => (s ? s.replace(/, (Italy|Syria|New Jersey|Massachusetts|United States)$/, (m) => m) : "");
+const place = (s?: string) => (s ? s.replace(/, (Ireland|England|Illinois|Connecticut|United States)$/, (m) => m) : "");
 
 function events(): Ev[] {
   const out: Ev[] = [];

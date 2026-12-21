@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 /* Collin's sign-in for the review page: one password (ADMIN_PASSWORD), remembered in a signed cookie. */
 
-const COOKIE = "tf_review";
+const COOKIE = "qf_review";
 const sign = () => createHmac("sha256", `${process.env.SESSION_SECRET ?? ""}:${process.env.ADMIN_PASSWORD ?? ""}`).update("review").digest("hex");
 
 const same = (a: string, b: string) => {

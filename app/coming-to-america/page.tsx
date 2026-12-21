@@ -10,8 +10,8 @@ export default function ComingToAmerica() {
     <div className="wrap cta">
       <h1 className="page-title">Coming to America</h1>
       <p className="lede">
-        Raymond&apos;s family came from southern Italy and Rose Marie&apos;s from Syria. These are the ancestors known to have
-        made the crossing, in the order they arrived as far as we know.
+        Nearly all of Mike and Esther&apos;s families came from Ireland, some by way of England and Canada. These are the ancestors
+        known to have made the crossing, in the order they arrived as far as we know.
       </p>
       <JourneyMap />
       <ol className="voyages">

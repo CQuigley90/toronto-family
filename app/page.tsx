@@ -12,14 +12,14 @@ export const revalidate = 60;
 export default async function Home() {
   const pics = await portraits().catch(() => ({} as Record<string, string>));
   const t = treeLayout(pics);
-  const ancestors = people.filter((p) => sideOf(p.id) === "raymond" || sideOf(p.id) === "rosemarie").length - 2;
+  const ancestors = people.filter((p) => sideOf(p.id) === "jmq" || sideOf(p.id) === "esther").length - 2;
   return (
     <div className="tree-home">
       <Tree t={t} g={familyGraph()} cards={cards(pics)}>
-        <IntroCard title={<h1>Raymond &amp; Rose Marie Toronto&apos;s Family Tree</h1>}>
+        <IntroCard title={<h1>Mike &amp; Esther Quigley&apos;s Family Tree</h1>}>
           <p>
-            Raymond&apos;s family came from Marsico Nuovo and Sicily; Rose Marie&apos;s from Damascus. {ancestors} of their ancestors
-            are to the right, and the {KIN.length} of the family who came after them to the left.
+            Their families came from Ireland, England and Canada to Chicago, and Mike and Esther brought the family to Tucson.{" "}
+            {ancestors} of their ancestors are to the right, and the {KIN.length} of the family who came after them, so far, to the left.
           </p>
           <Legend step />
           <div className="intro-actions">

@@ -3,12 +3,12 @@
   --paper: #ffffff;
   --ink: #1c2433;
   --ink-2: #4a5263;
-  --tile: #23476b;
-  --tile-soft: #e3eaf2;
-  --olive: #5e6b34;
+  --tile: #1f5a43;
+  --tile-soft: #e2efe8;
+  --olive: #3d6f8f;
   --ochre: #a8731f;
-  --pom: #9b2c3c;
-  --pom-soft: #f6e6e8;
+  --pom: #a8502a;
+  --pom-soft: #f8eadf;
   --stone: #8c918a;
   --rule: #d4d8d0;
   --serif: "Spectral", Georgia, serif;
@@ -51,7 +51,7 @@ p { margin: 0 0 1em; }
 
 /* ---------- Star mark ---------- */
 .star-ring { fill: var(--paper); stroke: var(--pom); stroke-width: 3; }
-.star-sq { fill: none; stroke: var(--tile); stroke-width: 4; }
+.star-sq { fill: none; stroke: var(--tile); stroke-width: 4; stroke-linejoin: round; }
 .star-dot { fill: var(--pom); }
 
 /* ---------- Home ---------- */
@@ -86,7 +86,7 @@ p { margin: 0 0 1em; }
 
 .tbox { position: absolute; display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; text-decoration: none; color: var(--ink); overflow: hidden; }
 .tbox::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--stone)); }
-.tbox:hover { border-color: var(--tile); color: var(--ink); box-shadow: 0 2px 10px rgb(35 71 107 / 0.12); }
+.tbox:hover { border-color: var(--tile); color: var(--ink); box-shadow: 0 2px 10px rgb(31 90 67 / 0.12); }
 .tname { font: 600 14.5px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tsub { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timm { color: var(--tile); }
@@ -97,7 +97,7 @@ p { margin: 0 0 1em; }
 }
 .tbox.couple { background: var(--pom); border-color: var(--pom); color: #fff; }
 .tbox.couple::before { display: none; }
-.tbox.couple .tsub, .tbox.couple .timm { color: #f3d9dd; }
+.tbox.couple .tsub, .tbox.couple .timm { color: #f6dfd0; }
 .tbox.couple:hover { color: #fff; }
 .tbox.ghost { border-style: dashed; background: transparent; color: var(--stone); font-size: 13px; }
 .tbox.ghost::before { display: none; }
@@ -309,7 +309,7 @@ textarea.field { font: 400 17px/1.6 var(--serif); resize: vertical; }
 /* ---------- Tree: find, you, portraits ---------- */
 .ttext { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .tpic { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid var(--rule); background: var(--tile-soft); }
-.tbox.couple .tpic { border-color: #f3d9dd; }
+.tbox.couple .tpic { border-color: #f6dfd0; }
 .tbox.mine { box-shadow: 0 0 0 2px var(--pom); }
 .tbox.couple.mine { box-shadow: 0 0 0 2px var(--pom), 0 0 0 4px #fff; }
 .tbox.me { box-shadow: 0 0 0 3px var(--pom); background: var(--pom-soft); }
@@ -318,7 +318,7 @@ textarea.field { font: 400 17px/1.6 var(--serif); resize: vertical; }
 .tbox { overflow: visible; }
 .tbox .ttext { overflow: hidden; }
 .tbox.flash { animation: flash 0.8s ease-in-out 3; }
-@keyframes flash { 50% { box-shadow: 0 0 0 6px rgb(155 44 60 / 0.35); } }
+@keyframes flash { 50% { box-shadow: 0 0 0 6px rgb(168 80 42 / 0.35); } }
 @media (prefers-reduced-motion: reduce) { .tbox.flash { animation: none; box-shadow: 0 0 0 4px var(--pom); } }
 .tree-tools { justify-content: space-between; }
 .tree-hint { display: none; }
@@ -381,8 +381,8 @@ a.mini:hover { border-color: var(--tile); color: var(--ink); }
 .journey-map .ocean-label { fill: #8aa0b5; font: italic 400 20px var(--serif); letter-spacing: 0.08em; text-anchor: middle; }
 .journey-map .ocean-label.small { font-size: 14px; }
 .journey-map .route { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1600; stroke-dashoffset: 1600; animation: draw 2.4s ease-out forwards; }
-.journey-map .route.raymond { stroke: var(--tile); }
-.journey-map .route.rosemarie { stroke: var(--pom); }
+.journey-map .route.jmq { stroke: var(--tile); }
+.journey-map .route.esther { stroke: var(--pom); }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .journey-map .route { animation: none; stroke-dashoffset: 0; } }
 .journey-map .place circle { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
@@ -391,8 +391,8 @@ a.mini:hover { border-color: var(--tile); color: var(--ink); }
 .journey-map .pl-sub { font: 400 12.5px var(--sans); fill: var(--ink-2); paint-order: stroke; stroke: #f6f4ee; stroke-width: 4px; }
 .journey-map figcaption { display: flex; gap: 20px; justify-content: center; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
 .journey-map .key::before { content: ""; display: inline-block; width: 22px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
-.journey-map .key.raymond::before { background: var(--tile); }
-.journey-map .key.rosemarie::before { background: var(--pom); }
+.journey-map .key.jmq::before { background: var(--tile); }
+.journey-map .key.esther::before { background: var(--pom); }
 @media (max-width: 640px) { .journey-map { margin: 20px -20px 30px; } .journey-map .sea { rx: 0; } .journey-map .pl-name { font-size: 30px; stroke-width: 6px; } .journey-map .pl-sub { display: none; } .journey-map .ocean-label { font-size: 28px; } .journey-map .ocean-label.small { display: none; } .journey-map .route { stroke-width: 5; } .journey-map .place circle { r: 9; stroke-width: 3; } }
 /* ---------- Timeline ---------- */
 .era { margin-top: 36px; }

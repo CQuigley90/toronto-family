@@ -16,7 +16,7 @@ export default async function LinePage({ params }: { params: Promise<{ key: stri
   return (
     <div className="wrap narrow">
       <Link href="/lines" className="back">All family lines</Link>
-      <span className="relation">{LINE_SIDE[l.key] === "raymond" ? "Raymond's side" : "Rose Marie's side"}</span>
+      <span className="relation">{LINE_SIDE[l.key] === "jmq" ? "Mike's side" : "Esther's side"}</span>
       <h1 className="page-title">The {l.name} line</h1>
       <p className="lede">{l.summary}</p>
       <section className="section">

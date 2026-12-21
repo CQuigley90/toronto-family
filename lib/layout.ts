@@ -1,7 +1,7 @@
 import { by, years, relation, siblingsOf, sideOf, COUPLE, KIN, kin, spouseRec, childLink, type Person, type Status } from "./data";
 
-/* Tree layout: Raymond and Rose Marie in the middle column, their ancestors fanning out to the
-   right (Raymond's above, Rose Marie's below) and their descendants to the left. */
+/* Tree layout: Mike and Esther in the middle column, their ancestors fanning out to the
+   right (Mike's above, Esther's below) and their descendants to the left. */
 
 export const BOX_W = 204, BOX_H = 56, COL = 244, ROW = 66, PAD = 24;
 
@@ -117,7 +117,7 @@ export function treeLayout(portraits: Record<string, string> = {}): TreeLayout {
     const [f, m] = n.parents.map((q) => Y(q.y) + BOX_H / 2);
     paths.push({ d: `M${x1},${ym} H${xm} M${xm},${f} V${m} M${xm},${f} H${x2} M${xm},${m} H${x2}` });
   });
-  // Children to the left of their parents; the couple's children hang from a bracket joining Raymond and Rose Marie.
+  // Children to the left of their parents; the couple's children hang from a bracket joining Mike and Esther.
   const xb = X(0) - gap / 2;
   const mid2 = (n: Node) => Y(n.y) + BOX_H / 2;
   const fan = (xm: number, fromY: number[], kids: Node[], dashed?: boolean) => {

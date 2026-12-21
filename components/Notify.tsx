@@ -71,7 +71,7 @@ export function NotifySetting() {
       {state === "install" && <p>To get a notification when someone in the family shares a memory or a photo, save this app to your Home Screen first: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <strong>Add to Home Screen</strong>. Open it from there and come back to this page.</p>}
       {state === "off" && <><p>Get a notification on this {ios() ? "phone" : "device"} when someone in the family shares a memory, a photo or new details.</p><button className="btn" onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on notifications"}</button></>}
       {state === "on" && <><p>Notifications are on for this {ios() ? "phone" : "device"}. You&apos;ll hear when someone shares something (not when you do).</p><button className="link-btn" onClick={turnOff} disabled={busy}>Turn them off</button></>}
-      {state === "blocked" && <p>Notifications are blocked for this app. To turn them on, open your phone&apos;s Settings, find The Toronto Family (or your browser) under Notifications, and allow them.</p>}
+      {state === "blocked" && <p>Notifications are blocked for this app. To turn them on, open your phone&apos;s Settings, find The Quigley Family (or your browser) under Notifications, and allow them.</p>}
       {error && <p className="error">{error}</p>}
     </section>
   );
