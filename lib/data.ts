@@ -246,7 +246,7 @@ const SO_FAR: Chapter[] = [
     title: "Chicago",
     text: para(
       "Between 1901 and 1910, William and Margaret Quigley moved their family to Chicago. William died there in 1923 and is buried at Mount Olivet Cemetery. Margaret's mother, Mary Keating, also came to Chicago, where she died in 1920.",
-      "George grew up in Chicago and, on June 23, 1926, married Adelaide Barry. Adelaide's father, Frank Barry, was a cabinet maker born in Liverpool, England, on December 5, 1865, who came to America in 1887. Her mother, Mary Adelaide Sullivan, was born in Louisville, Kentucky. Mary Adelaide's grandparents, Bernard and Bridget Fallon, had come from Ireland and lived in New York before settling in Louisville.",
+      "George grew up in Chicago and, on June 23, 1926, married Adelaide Barry. Adelaide's father, Frank Barry, was a cabinet maker born in Everton, Liverpool, on December 5, 1862, the son of James Barry, a bookkeeper, and Theresa Bannon, both from Ireland. He came to America in 1887. Her mother, Mary Adelaide Sullivan, was born in Louisville, Kentucky. Mary Adelaide's grandparents, Bernard and Bridget Fallon, had come from Ireland and lived in New York before settling in Louisville.",
       "Their children were George Jr., Margaret Patricia, James and, born on November 29, 1936, John Michael, known as Mike.",
     ),
   },
