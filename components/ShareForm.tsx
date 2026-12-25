@@ -11,8 +11,11 @@ type Clip = { blob: Blob; url: string; type: string; seconds: number };
 type Rec = { stop: () => void };
 
 /* Browsers that write out speech as you talk (Chrome, Safari on iPhone and Mac). */
-type SR = { continuous: boolean; interimResults: boolean; lang: string; start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+type SR = { continuous: boolean; interimResults: boolean; lang: string; start: () => void; stop: () => void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: ((e?: { error?: string }) => void) | null };
 const speechApi = () => (typeof window === "undefined" ? null : ((window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition ?? null));
+
+/* Phones and tablets give the microphone to one thing at a time, so writing out words while recording makes one or both fail there. */
+const handheld = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 /** Shrink a photo before upload (phones take huge ones): longest side `max`, or a centred square when `square`. */
 async function shrink(file: File, max: number, square = false): Promise<Blob> {
@@ -45,6 +48,7 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
   const previews = useMemo(() => files.map((f) => (f.type.startsWith("image/") ? URL.createObjectURL(f) : "")), [files]);
   useEffect(() => () => previews.forEach((u) => u && URL.revokeObjectURL(u)), [previews]);
   const [recording, setRecording] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [secs, setSecs] = useState(0);
   const [live, setLive] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -54,8 +58,10 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
   const rec = useRef<Rec | null>(null);
   const honey = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setCanTranscribe(Boolean(speechApi())); }, []);
-  useEffect(() => () => rec.current?.stop(), []);
+  const attempt = useRef(0); // goes up whenever a start is cancelled, so a late microphone is let go
+
+  useEffect(() => { setCanTranscribe(Boolean(speechApi()) && !handheld()); }, []);
+  useEffect(() => () => { attempt.current++; rec.current?.stop(); }, []);
 
   const hits = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -63,59 +69,93 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
   }, [q, people, about]);
   const byId = useMemo(() => Object.fromEntries(people.map((p) => [p.id, p])), [people]);
 
+  function cancelStart() { attempt.current++; setStarting(false); }
+
   async function startRecording() {
-    setMsg("");
+    if (rec.current || starting) return;
+    const mine = ++attempt.current;
+    setMsg(""); setStarting(true);
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
+      if (mine !== attempt.current) return;
+      setStarting(false);
       setMsg("The microphone isn't available. Allow microphone access for this site in your browser settings, or write your memory below instead.");
       return;
     }
-    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) ?? "";
-    const mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    const chunks: Blob[] = [];
-    const started = Date.now();
-    mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    mr.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      const blob = new Blob(chunks, { type: mr.mimeType || type || "audio/webm" });
-      if (blob.size) setClips((c) => [...c, { blob, url: URL.createObjectURL(blob), type: blob.type, seconds: (Date.now() - started) / 1000 }]);
-    };
-    mr.start(1000);
+    const letGo = () => stream.getTracks().forEach((t) => t.stop());
+    if (mine !== attempt.current) { letGo(); return; }
 
-    // Write out the words as they're spoken, where the browser can.
-    let sr: SR | null = null, keep = true, finals = "";
-    const Api = speechApi();
+    const chunks: Blob[] = [];
+    let mr: MediaRecorder, type = "";
+    const started = Date.now();
+    let ended = 0, saved = false;
+    const saveClip = () => {
+      if (saved) return;
+      saved = true; letGo();
+      const blob = new Blob(chunks, { type: mr.mimeType || type || "audio/webm" });
+      if (blob.size) setClips((c) => [...c, { blob, url: URL.createObjectURL(blob), type: blob.type, seconds: ((ended || Date.now()) - started) / 1000 }]);
+      else setMsg("Nothing was recorded. Check that no other app is using the microphone, then try again.");
+    };
+    try {
+      type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+      mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      mr.onstop = () => { rec.current?.stop(); saveClip(); };
+      mr.onerror = () => rec.current?.stop();
+      mr.start(1000);
+    } catch {
+      letGo(); setStarting(false);
+      setMsg("Recording didn't start on this device. Try again, or write your memory below instead.");
+      return;
+    }
+
+    // Write out the words as they're spoken, on computers whose browser can. If it keeps failing, give up on the words, never on the recording.
+    let sr: SR | null = null, keep = true, finals = "", latest = "", began = 0, fails = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const Api = handheld() ? null : speechApi();
     if (Api) {
       try {
         sr = new Api();
         sr.continuous = true; sr.interimResults = true; sr.lang = "en-US";
         sr.onresult = (e) => {
+          if (!keep) return;
+          fails = 0;
           let interim = "";
           for (let i = e.resultIndex; i < e.results.length; i++) {
             const r = e.results[i];
             if (r.isFinal) finals += `${r[0].transcript.trim()} `; else interim += r[0].transcript;
           }
-          setLive(`${finals}${interim}`);
+          latest = `${finals}${interim}`;
+          setLive(latest);
         };
-        sr.onend = () => { if (keep) { try { sr?.start(); } catch { /* stopped */ } } };
-        sr.onerror = () => { /* keep recording audio even if the words can't be written out */ };
+        sr.onerror = (e) => { if (["not-allowed", "service-not-allowed", "audio-capture"].includes(e?.error ?? "")) fails = 99; };
+        sr.onend = () => {
+          if (latest) { finals = `${latest.trim()} `; }
+          fails = Date.now() - began < 2000 ? fails + 1 : 0;
+          if (!keep || fails > 3) return;
+          again = setTimeout(() => { began = Date.now(); try { if (keep) sr?.start(); } catch { /* the words stop; the recording goes on */ } }, 500);
+        };
+        began = Date.now();
         sr.start();
       } catch { sr = null; }
     }
     const timer = setInterval(() => setSecs((Date.now() - started) / 1000), 500);
-    setRecording(true); setSecs(0); setLive("");
     rec.current = {
       stop: () => {
-        keep = false; clearInterval(timer);
-        try { sr?.stop(); } catch { /* ignore */ }
-        if (mr.state !== "inactive") mr.stop();
-        setRecording(false);
-        const words = finals.trim();
+        // The button answers first; whatever the device does after that can't hold it up.
+        rec.current = null; keep = false; ended = Date.now();
+        clearInterval(timer); clearTimeout(again);
+        setRecording(false); setLive("");
+        const words = latest.trim();
         if (words) setText((t) => (t.trim() ? `${t.trim()}\n\n${words}` : words));
-        setLive("");
-        rec.current = null;
+        try { sr?.stop(); } catch { /* ignore */ }
+        try { if (mr.state !== "inactive") mr.stop(); } catch { /* saved below */ }
+        setTimeout(saveClip, 1500); // some phones never say they've stopped: keep what was recorded and let the microphone go
       },
     };
+    // A phone call or another app can take the microphone away: keep what was recorded so far.
+    stream.getAudioTracks().forEach((t) => { t.onended = () => rec.current?.stop(); });
+    setSecs(0); setLive(""); setStarting(false); setRecording(true);
   }
 
   async function send() {
@@ -225,8 +265,10 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
 
       {!photo && <fieldset>
         <legend>{detail ? "Say it out loud" : "Tell it out loud"}</legend>
-        <p className="hint">{canTranscribe ? "Tap record and talk. Your words are written out below as you speak, and the recording is kept too." : "Tap record and talk. The recording is kept so Collin can write it out."}</p>
-        {!recording ? (
+        <p className="hint">{canTranscribe ? "Tap record and talk. Your words are written out below as you speak, and the recording is kept too." : "Tap record and talk, then tap again to stop. The recording is kept so Collin can write it out. To see your words as you talk instead, tap the box below and use the microphone on your keyboard."}</p>
+        {starting ? (
+          <button type="button" className="rec" onClick={cancelStart}><span className="dot" />Starting the microphone… tap to cancel</button>
+        ) : !recording ? (
           <button type="button" className="rec" onClick={startRecording} disabled={busy}><span className="dot" />{clips.length ? "Record more" : "Record"}</button>
         ) : (
           <button type="button" className="rec on" onClick={() => rec.current?.stop()}><span className="dot" />Stop recording · {fmt(secs)}</button>
@@ -266,7 +308,7 @@ export function ShareForm({ people, identities, kind = "memory", initialAbout = 
 </>}
       <input ref={honey} name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
       {msg && <p className="error" role="alert">{msg}</p>}
-      <button className="btn big" type="submit" disabled={busy || recording}>{busy ? "Sharing…" : photo ? "Add the photo" : detail ? "Add it" : "Share it"}</button>
+      <button className="btn big" type="submit" disabled={busy || recording || starting}>{busy ? "Sharing…" : photo ? "Add the photo" : detail ? "Add it" : "Share it"}</button>
       <p className="hint">{photo ? "It shows on the tree and on their page right away, credited to you." : detail ? "It shows on that person's page right away, credited to you, and Collin adds it to the family research." : "It appears in the app right away for the family to see."} You can edit or delete it later from this device.</p>
     </form>
   );
